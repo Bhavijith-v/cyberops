@@ -39,3 +39,10 @@ yarn-error.*
 
 expo-env.d.ts
 # @end expo-cli
+# secrets (never auto-pushed)
+.env
+.env.*
+*.pem
+*.p12
+*.key
+*.mobileprovision
