@@ -1,0 +1,59 @@
+import { useTabOptions } from '@/components/tab-options';
+import { seedTjnull } from '@/lib/seed';
+import { notifyStorageChanged } from '@/lib/storage';
+import { Tabs } from 'expo-router';
+import * as React from 'react';
+import {
+  BookOpenCheckIcon,
+  GraduationCapIcon,
+  LayoutDashboardIcon,
+  ServerIcon,
+  TerminalIcon,
+} from 'lucide-react-native';
+
+export default function TabsLayout() {
+  const options = useTabOptions();
+  React.useEffect(() => {
+    seedTjnull().then((added) => added && notifyStorageChanged(['boxes']));
+  }, []);
+  return (
+    <Tabs screenOptions={options}>
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: 'Dashboard',
+          headerTitle: 'CyberOps',
+          tabBarIcon: ({ color }) => <LayoutDashboardIcon color={color} size={22} />,
+        }}
+      />
+      <Tabs.Screen
+        name="labs"
+        options={{
+          title: 'Labs',
+          tabBarIcon: ({ color }) => <ServerIcon color={color} size={22} />,
+        }}
+      />
+      <Tabs.Screen
+        name="study"
+        options={{
+          title: 'Study',
+          tabBarIcon: ({ color }) => <GraduationCapIcon color={color} size={22} />,
+        }}
+      />
+      <Tabs.Screen
+        name="method"
+        options={{
+          title: 'Method',
+          tabBarIcon: ({ color }) => <BookOpenCheckIcon color={color} size={22} />,
+        }}
+      />
+      <Tabs.Screen
+        name="cheats"
+        options={{
+          title: 'Commands',
+          tabBarIcon: ({ color }) => <TerminalIcon color={color} size={22} />,
+        }}
+      />
+    </Tabs>
+  );
+}
