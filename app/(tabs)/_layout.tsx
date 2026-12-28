@@ -1,3 +1,4 @@
+import { BackupButton } from '@/components/backup-button';
 import { useTabOptions } from '@/components/tab-options';
 import { seedTjnull } from '@/lib/seed';
 import { notifyStorageChanged } from '@/lib/storage';
@@ -23,6 +24,7 @@ export default function TabsLayout() {
         options={{
           title: 'Dashboard',
           headerTitle: 'CyberOps',
+          headerRight: ({ tintColor }) => <BackupButton color={tintColor} />,
           tabBarIcon: ({ color }) => <LayoutDashboardIcon color={color} size={22} />,
         }}
       />
