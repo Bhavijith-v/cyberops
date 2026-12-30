@@ -6,6 +6,7 @@ import { Tabs } from 'expo-router';
 import * as React from 'react';
 import {
   BookOpenCheckIcon,
+  BotIcon,
   GraduationCapIcon,
   LayoutDashboardIcon,
   ServerIcon,
@@ -47,6 +48,13 @@ export default function TabsLayout() {
         options={{
           title: 'Method',
           tabBarIcon: ({ color }) => <BookOpenCheckIcon color={color} size={22} />,
+        }}
+      />
+      <Tabs.Screen
+        name="ai"
+        options={{
+          title: 'AI Pentest',
+          tabBarIcon: ({ color }) => <BotIcon color={color} size={22} />,
         }}
       />
       <Tabs.Screen
