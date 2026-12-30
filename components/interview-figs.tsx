@@ -20,8 +20,10 @@ export type Fig =
   | { t: 'perm'; title: string };
 
 // ---------- helpers ----------
-function Lines({ x, y, s, size = 10, color = INK, weight = '600', anchor = 'middle' as const }: { x: number; y: number; s: string; size?: number; color?: string; weight?: string; anchor?: 'middle' | 'start' | 'end' }) {
+function Lines({ x, y, s, size: size0 = 10, color = INK, weight = '600', anchor = 'middle' as const, maxW }: { x: number; y: number; s: string; size?: number; color?: string; weight?: string; anchor?: 'middle' | 'start' | 'end'; maxW?: number }) {
   const ls = s.split('\n');
+  const longest = Math.max(...ls.map((l) => l.length));
+  const size = maxW ? Math.min(size0, maxW / (longest * 0.6)) : size0;
   const y0 = y - ((ls.length - 1) * (size + 2)) / 2;
   return (
     <>
@@ -50,7 +52,7 @@ function Box({ x, y, w, h, c, label, size = 10 }: { x: number; y: number; w: num
   return (
     <G>
       <Rect x={x} y={y} width={w} height={h} rx={9} fill={c + '26'} stroke={c} strokeWidth={1.4} />
-      <Lines x={x + w / 2} y={y + h / 2} s={label} size={size} />
+      <Lines x={x + w / 2} y={y + h / 2} s={label} size={size} maxW={w - 8} />
     </G>
   );
 }
@@ -117,9 +119,19 @@ function Seq({ actors, msgs }: { actors: string[]; msgs: [number, number, string
         return (
           <G key={i}>
             <Arrow x1={x1 + dir * 3} y1={y} x2={x2 - dir * 3} y2={y} color={c} />
-            <SvgText x={(x1 + x2) / 2} y={y - 5} fontSize={9.5} fill={INK} fontWeight="600" textAnchor="middle">
-              {`${i + 1}. ${l}`}
-            </SvgText>
+            {(() => {
+              const t = `${i + 1}. ${l}`;
+              const fs = Math.min(9.5, (Math.abs(x2 - x1) + 40) / (t.length * 0.58));
+              const tw = t.length * fs * 0.56 + 8;
+              return (
+                <G>
+                  <Rect x={(x1 + x2) / 2 - tw / 2} y={y - 6 - fs} width={tw} height={fs + 4} rx={3} fill="#0b1220" />
+                  <SvgText x={(x1 + x2) / 2} y={y - 5} fontSize={fs} fill={INK} fontWeight="600" textAnchor="middle">
+                    {t}
+                  </SvgText>
+                </G>
+              );
+            })()}
           </G>
         );
       })}
@@ -193,7 +205,7 @@ function Pyr({ levels, down, side }: { levels: string[]; down?: boolean; side?: 
         <G>
           <Arrow x1={W - 26} y1={h - 10} x2={W - 26} y2={12} color="#f87171" />
           <Lines x={W - 26} y={6} s={side[0]} size={8} color={DIM} anchor="middle" />
-          <SvgText x={W - 14} y={h / 2} fontSize={8.5} fill={DIM} textAnchor="middle" rotation={-90} origin={`${W - 14},${h / 2}`}>
+          <SvgText x={W - 14} y={h / 2} fontSize={8.5} fill={DIM} textAnchor="middle" transform={`rotate(-90 ${W - 14} ${h / 2})`}>
             {side[1]}
           </SvgText>
         </G>
@@ -212,8 +224,8 @@ function Stack({ rows, colors }: { rows: [string, string][]; colors?: string[] }
           <G key={i}>
             <Rect x={6} y={y} width={W - 12} height={rh} rx={7} fill={c + '18'} stroke={c + '88'} strokeWidth={1} />
             <Rect x={6} y={y} width={lw} height={rh} rx={7} fill={c + '40'} />
-            <Lines x={6 + lw / 2} y={y + rh / 2} s={a} size={9.5} weight="800" />
-            <Lines x={lw + 14} y={y + rh / 2} s={b} size={9} color={INK} weight="500" anchor="start" />
+            <Lines x={6 + lw / 2} y={y + rh / 2} s={a} size={9.5} weight="800" maxW={lw - 8} />
+            <Lines x={lw + 14} y={y + rh / 2} s={b} size={9} color={INK} weight="500" anchor="start" maxW={W - lw - 26} />
           </G>
         );
       })}
@@ -222,7 +234,7 @@ function Stack({ rows, colors }: { rows: [string, string][]; colors?: string[] }
 }
 
 function Matrix() {
-  const n = 3, cs = 70, x0 = 70, y0 = 10, h = y0 + n * cs + 40;
+  const n = 3, cs = 64, x0 = 52, y0 = 10, h = y0 + n * cs + 40;
   const col = (r: number, c: number) => ['#22c55e', '#facc15', '#f59e0b', '#f87171'][Math.min(3, Math.floor((r + c) / 1.4))];
   const lab = ['Low', 'Med', 'High'];
   return (
@@ -254,11 +266,11 @@ function Matrix() {
       <SvgText x={x0 + (n * cs) / 2} y={h - 6} fontSize={10} fontWeight="700" fill={INK} textAnchor="middle">
         Impact →
       </SvgText>
-      <SvgText x={14} y={y0 + (n * cs) / 2} fontSize={10} fontWeight="700" fill={INK} textAnchor="middle" rotation={-90} origin={`14,${y0 + (n * cs) / 2}`}>
+      <SvgText x={14} y={y0 + (n * cs) / 2} fontSize={10} fontWeight="700" fill={INK} textAnchor="middle" transform={`rotate(-90 14 ${y0 + (n * cs) / 2})`}>
         Likelihood →
       </SvgText>
-      <Lines x={x0 + n * cs + 40} y={y0 + 40} s={'Risk =\nlikelihood\n× impact'} size={9.5} color="#22c55e" weight="800" />
-      <Lines x={x0 + n * cs + 40} y={y0 + 130} s={'Treat:\nmitigate\ntransfer\navoid\naccept'} size={9} color={DIM} weight="500" />
+      <Lines x={(x0 + n * cs + W) / 2} y={y0 + 40} s={'Risk =\nlikelihood\n× impact'} size={9.5} color="#22c55e" weight="800" />
+      <Lines x={(x0 + n * cs + W) / 2} y={y0 + 130} s={'Treat:\nmitigate\ntransfer\navoid\naccept'} size={9} color={DIM} weight="500" />
     </Frame>
   );
 }
