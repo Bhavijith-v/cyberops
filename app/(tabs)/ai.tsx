@@ -59,7 +59,7 @@ export default function AiPentest() {
             <Text className="text-[11px] font-bold uppercase tracking-widest text-primary">Chapter overview</Text>
             <Text className="text-[14.5px] leading-[21px]">{ch.summary}</Text>
             <View className="mt-1 rounded-2xl bg-background p-3">
-              <PipelineDiagram />
+              <PipelineDiagram stages={ch.pipeline} />
             </View>
           </Panel>
 

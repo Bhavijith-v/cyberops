@@ -1,7 +1,7 @@
 // Graphics for the AI Pentest tab: status ring, data-pipeline diagram, attack flow.
 import { Text } from '@/components/ui/text';
 import { ACCENT } from '@/lib/brand';
-import { type Stage, VERDICT } from '@/lib/ai-checklist';
+import { type PipeStage, type Stage, VERDICT } from '@/lib/ai-checklist';
 import * as React from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Defs, G, Line, Marker, Path, Rect, Text as SvgText } from 'react-native-svg';
@@ -83,15 +83,8 @@ export function RingLegend({ pass, fail, na, open }: { pass: number; fail: numbe
   );
 }
 
-const STAGES: { key: Stage | 'model'; emoji: string; title: string; tag: string; attack: string }[] = [
-  { key: 'sources', emoji: '🗄️', title: 'Data sources', tag: 'C1.1', attack: 'Tamper' },
-  { key: 'labels', emoji: '🏷️', title: 'Labeling', tag: 'C1.2', attack: 'Flip labels' },
-  { key: 'quality', emoji: '🛡️', title: 'Quality gate', tag: 'C1.3', attack: 'Poison' },
-  { key: 'model', emoji: '🧠', title: 'Model', tag: 'Output', attack: '' },
-];
-
-/** The training-data pipeline, with the attack on each stage. `focus` highlights one stage. */
-export function PipelineDiagram({ focus }: { focus?: Stage }) {
+/** A chapter's pipeline, with the attack on each stage. `focus` highlights one stage. */
+export function PipelineDiagram({ stages, focus }: { stages: PipeStage[]; focus?: Stage }) {
   const W = 340;
   const boxW = 72;
   const gap = (W - boxW * 4) / 3;
@@ -107,7 +100,7 @@ export function PipelineDiagram({ focus }: { focus?: Stage }) {
           <Path d="M0,0 L10,5 L0,10 z" fill="#EF4444" />
         </Marker>
       </Defs>
-      {STAGES.map((s, i) => {
+      {stages.map((s, i) => {
         const x = i * (boxW + gap);
         const on = !focus || focus === s.key;
         const isModel = s.key === 'model';
@@ -164,7 +157,7 @@ export function PipelineDiagram({ focus }: { focus?: Stage }) {
               textAnchor="middle">
               {s.tag}
             </SvgText>
-            {i < 3 && (
+            {i < stages.length - 1 && (
               <Line
                 x1={x + boxW + 2}
                 y1={y + h / 2}

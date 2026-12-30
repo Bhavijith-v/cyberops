@@ -25,7 +25,7 @@ export default function AiCheck() {
         <Text>Control not found.</Text>
       </Page>
     );
-  const { section, req: r } = found;
+  const { chapter, section, req: r } = found;
   const v = verdict(r.id);
   const i = ALL_REQS.findIndex((x) => x.id === r.id);
   const prev = ALL_REQS[i - 1];
@@ -85,7 +85,7 @@ export default function AiCheck() {
       <Panel>
         <Text className="text-[11px] font-bold uppercase tracking-widest text-primary">Where this control applies</Text>
         <View className="rounded-2xl bg-background p-3">
-          <PipelineDiagram focus={section.stage} />
+          <PipelineDiagram stages={chapter.pipeline} focus={section.stage} />
         </View>
       </Panel>
 
