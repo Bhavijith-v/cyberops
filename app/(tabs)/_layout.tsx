@@ -7,6 +7,7 @@ import * as React from 'react';
 import {
   BookOpenCheckIcon,
   BotIcon,
+  BriefcaseIcon,
   GraduationCapIcon,
   LayoutDashboardIcon,
   ServerIcon,
@@ -55,6 +56,13 @@ export default function TabsLayout() {
         options={{
           title: 'AI Pentest',
           tabBarIcon: ({ color }) => <BotIcon color={color} size={22} />,
+        }}
+      />
+      <Tabs.Screen
+        name="interview"
+        options={{
+          title: 'Interview',
+          tabBarIcon: ({ color }) => <BriefcaseIcon color={color} size={22} />,
         }}
       />
       <Tabs.Screen
