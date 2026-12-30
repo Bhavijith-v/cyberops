@@ -244,13 +244,13 @@ export function Chip({
     <Pressable
       onPress={onPress}
       className={cn(
-        'rounded-full border px-3.5 py-2 active:opacity-70',
+        'h-9 items-center justify-center rounded-full border px-3.5 active:opacity-70',
         active ? 'border-primary bg-primary' : 'border-border bg-card',
         className
       )}>
       <Text
         className={cn(
-          'text-[13px] font-medium',
+          'text-[13px] font-medium leading-[18px]',
           active ? 'text-primary-foreground' : 'text-foreground'
         )}>
         {label}

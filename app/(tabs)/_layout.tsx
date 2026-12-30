@@ -25,6 +25,7 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: 'Dashboard',
+          tabBarLabel: 'Home',
           headerTitle: 'CyberOps',
           headerRight: ({ tintColor }) => <BackupButton color={tintColor} />,
           tabBarIcon: ({ color }) => <LayoutDashboardIcon color={color} size={22} />,
@@ -55,6 +56,7 @@ export default function TabsLayout() {
         name="ai"
         options={{
           title: 'AI Pentest',
+          tabBarLabel: 'AI',
           tabBarIcon: ({ color }) => <BotIcon color={color} size={22} />,
         }}
       />
@@ -69,6 +71,7 @@ export default function TabsLayout() {
         name="cheats"
         options={{
           title: 'Commands',
+          tabBarLabel: 'Cmds',
           tabBarIcon: ({ color }) => <TerminalIcon color={color} size={22} />,
         }}
       />

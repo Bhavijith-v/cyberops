@@ -1,6 +1,8 @@
+import { Donut, FigView } from '@/components/interview-figs';
 import { Badge, Chip, Hero, HeroBar, Panel, Screen, SectionTitle } from '@/components/kit';
 import { Text } from '@/components/ui/text';
 import { DAYS, type Card } from '@/lib/interview';
+import { FIGS } from '@/lib/interview/figs';
 import { usePersistentState } from '@/lib/storage';
 import * as React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -32,8 +34,9 @@ export default function Interview() {
     <Screen>
       <Hero
         eyebrow={`Day ${day + 1} of ${DAYS.length} · ${done}/${D.cards.length} learned`}
-        title={`${D.emoji} ${D.title}`}
-        subtitle="10 interview questions a day. Try answering out loud first, then tap to reveal the model answer.">
+        title={<Text className="text-2xl font-extrabold leading-8 text-white">{`${D.emoji} ${D.title}`}</Text>}
+        subtitle="10 interview questions a day. Try answering out loud first, then tap to reveal the model answer."
+        right={<Donut done={done} total={D.cards.length} />}>
         <HeroBar pct={(done / D.cards.length) * 100} />
         <Text className="text-xs text-white/80">
           Overall: {allDone}/{total} questions learned
@@ -46,6 +49,15 @@ export default function Interview() {
           return <Chip key={d} label={`${full ? '✅' : x.emoji} Day ${d + 1}`} active={d === day} onPress={() => pick(d)} />;
         })}
       </ScrollView>
+
+      {FIGS[day]?.length ? (
+        <>
+          <SectionTitle>Visual guide</SectionTitle>
+          {FIGS[day].map((f, i) => (
+            <FigView key={`${day}-${i}`} fig={f} />
+          ))}
+        </>
+      ) : null}
 
       <SectionTitle right={<Badge label={`${done}/${D.cards.length}`} color={done === D.cards.length ? GREEN : AMBER} />}>
         Today's questions
