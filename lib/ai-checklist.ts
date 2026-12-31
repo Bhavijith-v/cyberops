@@ -1,6 +1,9 @@
 /** AI security verification checklist (AI Pentest tab). Add new chapters to CHAPTERS. */
 import { C3C4 } from './ai-c3c4';
 import { LAB } from './ai-lab';
+import { C5, C6 } from './ai-c5c6';
+import { C7 } from './ai-c7';
+import { C8 } from './ai-c8';
 export type Level = 1 | 2 | 3;
 export type Cmd = { label: string; cmd: string };
 export type Req = {
@@ -920,7 +923,7 @@ export const CHAPTERS: Chapter[] = [
   },
 ];
 
-CHAPTERS.push(...C3C4);
+CHAPTERS.push(...C3C4, C5, C6, C7, C8);
 for (const c of CHAPTERS) for (const sec of c.sections) for (const r of sec.reqs) Object.assign(r, LAB[r.id] ?? {});
 
 export const ALL_REQS = CHAPTERS.flatMap((c) => c.sections.flatMap((s) => s.reqs));
