@@ -38,7 +38,7 @@ export const C5: Chapter = {
         {
           id: 'C5.1.1',
           lvl: 3,
-          text: 'High-risk AI operations require step-up authentication',
+          text: 'High-risk AI operations (deploying a model, exporting weights, accessing training data, changing prod config) need step-up authentication',
           plain:
             'Deploying a model, exporting weights, reading raw training data or changing production AI config must ask for a fresh MFA / hardware-key proof at that moment, not just rely on a session that is hours old.',
           risk: {
@@ -93,7 +93,7 @@ print("RESULT:", "PASS" if bad == 0 else f"VULNERABLE ({bad} without step-up)")`
         {
           id: 'C5.1.2',
           lvl: 3,
-          text: 'Agents authenticate with short-lived, minimal-scope, signed tokens',
+          text: 'Agents in multi-system setups authenticate with short-lived, minimal-scope, signed tokens',
           plain:
             'When agents call other systems they use signed tokens (JWT, mTLS-bound, SPIFFE SVID) that expire in minutes and carry only the scopes needed for that task — never a shared static API key.',
           risk: {
@@ -154,7 +154,7 @@ print("RESULT:", "PASS" if not issues else "VULNERABLE: " + "; ".join(issues))`,
         {
           id: 'C5.2.1',
           lvl: 2,
-          text: 'Every AI resource enforces allow-lists and default-deny',
+          text: 'Every AI resource (datasets, endpoints, vector collections, indices, compute) enforces allow-lists and default-deny',
           plain:
             'Datasets, model endpoints, vector collections, indices and compute pools each have an explicit list of who may use them. Anything not on the list is denied — new resources start locked.',
           risk: {
@@ -206,7 +206,7 @@ print("RESULT:", "PASS" if open_ == 0 else f"VULNERABLE ({open_} reachable witho
         {
           id: 'C5.2.2',
           lvl: 2,
-          text: 'RAG and embedding lookups enforce the end user’s permissions at every stage',
+          text: 'RAG and embedding lookups enforce the end user\'s permissions at every stage, not just the service account\'s',
           plain:
             'Retrieval filters chunks by the asking user’s rights (ACL metadata, document permissions) before anything reaches the prompt. It is not enough that the service account can read the index.',
           risk: {
@@ -310,7 +310,7 @@ print("RESULT:", "PASS" if hits == 0 else "VULNERABLE (sensitive data stored in 
         {
           id: 'C5.2.4',
           lvl: 2,
-          text: 'Post-inference filtering blocks data the requester isn’t allowed to see',
+          text: 'Post-inference filtering blocks data the requester isn\'t allowed to see',
           plain:
             'After the model answers, a filter checks the output against the requester’s entitlements (data classes, record IDs, PII) and redacts or blocks anything they may not see — a safety net if retrieval or the model leaks.',
           risk: {
@@ -364,7 +364,7 @@ print("RESULT:", "PASS" if not leaks else "VULNERABLE (restricted data in output
         {
           id: 'C5.2.5',
           lvl: 2,
-          text: 'The policy decision point for agents is isolated from the agent’s runtime',
+          text: 'The policy decision point for agents is isolated from the agent\'s runtime',
           plain:
             'The component that decides “may this agent do X?” (OPA, Cedar, an authz service) runs outside the agent’s process and cannot be edited, skipped or influenced by the agent’s code, prompt or tools.',
           risk: {
@@ -515,7 +515,7 @@ print("RESULT:", "PASS" if bad == 0 else "VULNERABLE (classification not propaga
         {
           id: 'C5.3.1',
           lvl: 2,
-          text: 'One tenant’s fine-tuning, inference or embedding operations can’t affect or observe another tenant’s',
+          text: 'One tenant\'s fine-tuning, inference or embedding operations can\'t affect or observe another tenant\'s',
           plain:
             'Every API call is scoped to the caller’s tenant ID on the server side. Fine-tune jobs, model IDs, files, embeddings and conversation history of tenant A are invisible and unusable for tenant B.',
           risk: {
@@ -576,7 +576,7 @@ print("RESULT:", "PASS" if bad == 0 else f"VULNERABLE ({bad})")`,
         {
           id: 'C5.3.2',
           lvl: 3,
-          text: 'Tenants can’t affect or observe each other through shared compute',
+          text: 'Tenants can\'t affect or observe each other through shared compute',
           plain:
             'Shared GPUs, KV/prompt caches, temp disks and batch queues must not leak data or timing between tenants: GPU memory is cleared, caches are keyed per tenant, and noisy neighbours are rate-limited.',
           risk: {
@@ -868,7 +868,7 @@ defaultTest:
         {
           id: 'C6.2.1',
           lvl: 1,
-          text: 'Every model has a version-controlled, machine-readable AI-BOM',
+          text: 'Every model has a version-controlled, machine-readable AI-BOM (datasets, weights, licences, data origin)',
           plain:
             'Each model ships with an AI-BOM (CycloneDX ML-BOM or SPDX 3 AI profile) listing base model, weights hash, datasets and their origin, licences, adapters and key libraries. It lives in version control next to the model.',
           risk: {

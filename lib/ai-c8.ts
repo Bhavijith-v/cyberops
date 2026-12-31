@@ -87,7 +87,7 @@ print("RESULT:", "PASS" if r1.status_code in (400, 403) and not hit else "VULNER
         {
           id: 'C8.1.2',
           lvl: 2,
-          text: 'Document metadata tags can’t be changed after the first write',
+          text: 'Document metadata tags can\'t be changed after the first write',
           plain:
             'Security-relevant metadata (tenant, owner, ACL groups, classification, source) is set once at ingestion by the server and cannot be updated by API calls afterwards — changes require re-ingestion with full checks.',
           risk: {
@@ -297,7 +297,7 @@ for t in ["Refunds are issued within 7 days of the return.",
         {
           id: 'C8.2.3',
           lvl: 2,
-          text: 'Agent and tool outputs can’t be written to trusted memory without source validation',
+          text: 'Agent and tool outputs can\'t be written to trusted memory without source validation',
           plain:
             'When an agent wants to “remember” something, the memory entry records its source and is validated: content from web pages, emails or tool output is stored as untrusted (or rejected) and never as a trusted instruction or user preference.',
           risk: {

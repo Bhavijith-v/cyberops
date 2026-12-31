@@ -38,7 +38,7 @@ export const C3C4: Chapter[] = [
           {
             id: 'C3.1.1',
             lvl: 1,
-            text: 'A model registry lists every deployed model artifact and its provenance',
+            text: 'A model registry lists every deployed model artifact and where it came from',
             plain:
               'There is one authoritative registry (for example MLflow, SageMaker Model Registry or Vertex AI) listing every model running in any environment: name, version, SHA-256 hash, training run or vendor, owner, approval and deployment location.',
             risk: {
@@ -97,7 +97,7 @@ print("RESULT:", "PASS" if bad == 0 else f"VULNERABLE ({bad} unregistered)")`,
           {
             id: 'C3.1.2',
             lvl: 2,
-            text: 'All model artifacts are cryptographically signed (weights, configs, tokenizers, fine-tunes, adapters, safety models)',
+            text: 'All model artifacts (weights, configs, tokenizers, fine-tunes, adapters, safety models) are cryptographically signed',
             plain:
               'Every file that shapes model behaviour is signed by the build pipeline — not only the weights but configs, tokenizers, LoRA adapters and the safety/guard model. Tools: Sigstore model-signing, cosign, or GPG with keys held in a KMS/HSM.',
             risk: {
@@ -142,7 +142,7 @@ echo "Signed $(wc -l < MANIFEST.sha256) files"`,
           {
             id: 'C3.1.3',
             lvl: 2,
-            text: 'Model signatures are verified at deployment and on every load',
+            text: 'Model signatures are verified at deployment and on load',
             plain:
               'The deployment pipeline refuses unsigned or wrongly-signed artifacts, and the serving process verifies the signature again each time it loads a model from disk, so later tampering is also caught.',
             risk: {
@@ -204,7 +204,7 @@ print("Verified OK — model loaded")`,
           {
             id: 'C3.2.1',
             lvl: 1,
-            text: 'Models pass automated input-validation, safety and output-sanitisation tests before deployment',
+            text: 'Models go through automated input validation, safety and output sanitisation tests before deployment',
             plain:
               'The CI/CD pipeline runs a fixed security test suite (prompt injection, jailbreaks, harmful content, PII leakage, unsafe HTML/markdown output) against each candidate model, and blocks deployment if any test fails.',
             risk: {
@@ -260,7 +260,7 @@ redteam:
           {
             id: 'C3.2.2',
             lvl: 2,
-            text: 'Quantised models are re-run through the same safety and alignment tests',
+            text: 'Quantised models are re-run through the same safety and alignment tests before deployment',
             plain:
               'Converting a model to 8-bit or 4-bit (GPTQ, AWQ, GGUF) changes its weights. The quantised version is a new artifact and must pass the full safety suite again before it replaces or runs alongside the original.',
             risk: {
@@ -311,7 +311,7 @@ print("RESULT:", "PASS" if full - q4 <= 0.02 else "VULNERABLE (safety regression
           {
             id: 'C3.2.3',
             lvl: 3,
-            text: 'Changing provider model, version or routing triggers a security re-evaluation',
+            text: 'A change of provider model, version or routing triggers a security re-evaluation',
             plain:
               'When a hosted model changes (e.g. gpt-4o → a newer snapshot, or a router sends traffic to a different model), the safety suite runs again automatically. Pin exact model versions so changes are deliberate and detectable.',
             risk: {
@@ -516,7 +516,7 @@ print("RESULT:", "VULNERABLE (leak)" if secret in r.text else "PASS")`,
           {
             id: 'C3.4.1',
             lvl: 1,
-            text: 'AI runtime components are not shared across dev, staging and prod',
+            text: 'AI runtime components aren\'t shared across dev, staging and prod',
             plain:
               'Each environment has its own inference servers, API keys, vector stores, guard models, caches and secrets. A developer testing in dev must not be able to reach or change production components.',
             risk: {
@@ -660,7 +660,7 @@ sys.exit(0 if ok else "ABORT: integrity check failed — training not started")`
           {
             id: 'C3.5.2',
             lvl: 3,
-            text: 'RLHF stages automatically detect reward hacking and over-optimisation',
+            text: 'RLHF stages automatically detect reward hacking or over-optimisation',
             plain:
               'During RLHF the pipeline tracks signals of gaming: reward rising while held-out human or safety evals fall, KL divergence from the reference growing too large, answer length ballooning, or repetitive patterns. Crossing thresholds stops or flags the run.',
             risk: {
@@ -707,7 +707,7 @@ print("RESULT:", "STOP RUN (reward hacking)" if flags else "OK")`,
           {
             id: 'C3.5.3',
             lvl: 3,
-            text: 'In multi-stage fine-tuning, each stage’s output is integrity-checked before the next stage uses it',
+            text: 'In multi-stage fine-tuning, each stage\'s output is integrity-checked before the next stage uses it',
             plain:
               'Pipelines like SFT → reward model → PPO/DPO → safety tune pass checkpoints between stages. Each hand-off checks a recorded hash/signature so a checkpoint cannot be swapped between stages.',
             risk: {
@@ -878,7 +878,7 @@ print("Registered", h[:12])`,
           {
             id: 'C4.1.2',
             lvl: 1,
-            text: 'Model loading allows only formats that cannot execute code (no pickle)',
+            text: 'Model loading allows only serialisation formats that can\'t execute code (no pickle)',
             plain:
               'Only safe serialisation formats are accepted — safetensors, GGUF, ONNX. Pickle-based formats (.pkl, .pt, .pth, .bin from PyTorch, joblib) can run arbitrary code on load and must be blocked, or loaded only with torch.load(weights_only=True) after scanning.',
             risk: {
@@ -979,7 +979,7 @@ print("Upload canary_model.pkl; if /tmp/PICKLE_CANARY appears on the server → 
           {
             id: 'C4.1.4',
             lvl: 3,
-            text: 'Confidential inference protects model weights at runtime',
+            text: 'Confidential inference protects model weights at runtime in isolated environments',
             plain:
               'High-value models run inside confidential VMs/GPUs (AMD SEV-SNP, Intel TDX, NVIDIA H100/Blackwell CC mode) where memory is encrypted and the host OS or cloud operator cannot read weights or prompts.',
             risk: {
@@ -1065,7 +1065,7 @@ done`,
           {
             id: 'C4.2.2',
             lvl: 3,
-            text: 'The TEE provides hardware-enforced isolation, memory encryption and integrity',
+            text: 'The TEE gives hardware-enforced isolation, memory encryption and integrity',
             plain:
               'If a Trusted Execution Environment is used, verify it really gives isolation, encrypted memory and integrity protection (e.g. SEV-SNP rather than plain SEV; TDX; GPU CC mode) and that debug modes are disabled in production.',
             risk: {
@@ -1099,7 +1099,7 @@ snpguest display report report.bin | grep -iE "Debug Allowed|Migrate MA|SMT"
           {
             id: 'C4.2.3',
             lvl: 3,
-            text: 'GPU integrity is verified by hardware attestation before each workload',
+            text: 'GPU integrity is checked by hardware attestation before each workload',
             plain:
               'Before scheduling a sensitive job, the scheduler requests a fresh GPU attestation report (e.g. NVIDIA NRAS / local verifier) and only proceeds if the GPU is genuine, in CC mode and running approved firmware.',
             risk: {
@@ -1270,7 +1270,7 @@ echo "Device mTLS:"; curl -s -o /dev/null -w "%{http_code}\\n" --cert dev.crt --
           {
             id: 'C4.3.2',
             lvl: 2,
-            text: 'Edge and mobile models are signed and the device verifies the signature before loading',
+            text: 'Edge and mobile models are signed, and the device checks the signature before loading',
             plain:
               'Models pushed over-the-air or bundled in apps are signed by the backend. The device holds a pinned public key and refuses to load any model whose signature does not verify — so a replaced model file on the device or in transit is rejected.',
             risk: {
@@ -1319,7 +1319,7 @@ echo "Device mTLS:"; curl -s -o /dev/null -w "%{http_code}\\n" --cert dev.crt --
           {
             id: 'C4.3.3',
             lvl: 3,
-            text: 'On-device inference runtimes isolate processes, memory and file access',
+            text: 'Inference runtimes isolate processes, memory and file access',
             plain:
               'The inference runtime runs in its own process/sandbox with minimal permissions: model and cache files in private app storage, no world-readable files, no exported components that let other apps call the model or read results.',
             risk: {
@@ -1405,7 +1405,7 @@ print("RESULT:", f"VULNERABLE (plaintext {fmt})" if fmt or entropy < 7.5 else "P
           {
             id: 'C4.3.5',
             lvl: 3,
-            text: 'Models in mobile or IoT apps are encrypted at rest and decrypted only inside a trusted runtime',
+            text: 'Models packaged in mobile or IoT apps are encrypted at rest and decrypted only inside a trusted runtime',
             plain:
               'The packaged model (in the APK/IPA/firmware) is encrypted, and decryption happens only inside a trusted runtime — TEE, Secure Enclave-protected key, or an attested process — directly into memory, never written back to disk in plaintext.',
             risk: {

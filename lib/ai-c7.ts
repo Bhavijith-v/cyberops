@@ -467,7 +467,7 @@ print("RESULT:", "PASS" if bad == 0 else f"VULNERABLE ({bad} leaks)")`,
         {
           id: 'C7.3.3',
           lvl: 2,
-          text: 'Model output can’t trigger outbound requests',
+          text: 'Model output can\'t trigger outbound requests',
           plain:
             'Text the model writes must not make the client or server fetch URLs automatically: no auto-rendered remote images in markdown, no link previews, no server-side fetching of model-written URLs without an allow-list. This blocks data exfiltration via URLs.',
           risk: {
@@ -517,7 +517,7 @@ Also check the page CSP:  curl -sI https://app.example.com | grep -i content-sec
         {
           id: 'C7.3.4',
           lvl: 3,
-          text: 'Outputs are checked for hidden or misleading content',
+          text: 'Outputs are checked for hidden or misleading content (homoglyphs, formatting, metadata)',
           plain:
             'Responses are normalised and scanned for homoglyph domains (pаypal with Cyrillic “а”), zero-width / Unicode tag characters, link text that differs from the real URL, hidden HTML/CSS text and metadata tricks.',
           risk: {

@@ -155,7 +155,7 @@ print("alg none  ", requests.post(URL, headers={"Authorization": f"Bearer {none}
   },
   {
     id: 'C10.2.3', lvl: 1,
-    text: 'MCP servers don’t store access tokens or credentials',
+    text: 'MCP servers don\'t store access tokens or credentials',
     plain: 'The server uses the incoming token for the request and then discards it. It doesn’t log tokens, write them to disk/DB, or keep user credentials in its config or tool outputs.',
     risk: { actor: 'Attacker who reads server logs/DB', vector: 'Harvests stored tokens', impact: 'Mass account takeover', story: 'An MCP server logged full request headers for debugging. The log bucket was shared, exposing hundreds of valid Bearer tokens.' },
     steps: ['Grep server logs, DB and files for “Bearer”, “eyJ”, refresh tokens.', 'Review code for token persistence.'],
@@ -173,7 +173,7 @@ echo "== code ==";   grep -rnE "save.*token|token.*(write|insert|set\\()" src/ |
   },
   {
     id: 'C10.2.4', lvl: 2,
-    text: 'tools/list returns only the tools the caller’s scopes allow',
+    text: 'tools/list returns only the tools the caller\'s scopes allow',
     plain: 'Different callers see different tool lists. A user with read scope shouldn’t even see delete_* or admin_* tools — reducing what a model can be tricked into calling.',
     risk: { actor: 'Low-privilege user / injected model', vector: 'Sees and tries admin tools', impact: 'Bigger attack surface; relies solely on call-time checks', story: 'Every user saw “drop_database” in tools/list. The call was blocked, but the model kept trying it after an injection, generating alerts and confusion.' },
     steps: ['Call tools/list with a low-scope and a high-scope token.', 'Compare lists.'],
@@ -626,7 +626,7 @@ PIN.write_text(json.dumps(pins, indent=1))` },
   },
   {
     id: 'C10.4.9', lvl: 2,
-    text: 'Proxies with a shared OAuth identity don’t let one client inherit another’s authorisation',
+    text: 'Proxies with a shared OAuth identity don\'t let one client inherit another\'s authorisation',
     plain: 'An MCP proxy/gateway that uses one OAuth client ID for many users must keep per-user consent and tokens. Consent from user A must never be reused for user B (the spec’s “confused deputy” warning for proxy servers).',
     risk: { actor: 'Second user of a shared proxy', vector: 'Skips consent because the upstream AS remembers the proxy’s client', impact: 'Access to another user’s upstream account', story: 'A proxy registered one static client with a third-party API. User B’s login was auto-approved using the consent cookie left from User A, and B’s session got A’s token.' },
     steps: ['User A authorises through the proxy.', 'User B starts authorisation in the same browser/proxy.', 'Check B gets a consent screen and B’s own token.'],
@@ -694,7 +694,7 @@ for t in tools:
   },
   {
     id: 'C10.4.12', lvl: 2,
-    text: 'Requests where mirrored headers don’t match the body are rejected',
+    text: 'Requests where mirrored headers don\'t match the body are rejected',
     plain: 'If an HTTP header mirrors a value from the JSON-RPC body (method, tool name, session), the server compares them and rejects the request when they differ.',
     risk: { actor: 'Malicious client', vector: 'Header says one thing, body another', impact: 'WAF/gateway routing bypass', story: 'A WAF allowed requests whose header said tool=search; the body called delete_all. The backend only read the body.' },
     steps: ['Send matching header/body → OK.', 'Send mismatched → must be rejected (400).'],
@@ -864,7 +864,7 @@ mcp.run()
   },
   {
     id: 'C10.4.19', lvl: 1,
-    text: 'Elicitation URLs carry no credentials or personal data and aren’t pre-authenticated',
+    text: 'Elicitation URLs carry no credentials or personal data and aren\'t pre-authenticated',
     plain: 'URLs sent in URL-mode elicitation contain only an opaque, single-use ID — no tokens, session IDs, emails or names — and don’t log the user in by themselves; the user authenticates on the page.',
     risk: { actor: 'Anyone who sees the URL (logs, history, shoulder surfing, model context)', vector: 'Opens a pre-authenticated link', impact: 'Account takeover / data leak', story: 'An elicitation link included ?session=… which logged anyone straight into the user’s billing page; it was visible in the model’s context and chat logs.' },
     steps: ['Capture elicitation URLs.', 'Check query/path for tokens or PII.', 'Open the URL in a fresh private browser — must require login.'],
@@ -913,7 +913,7 @@ params = {
   },
   {
     id: 'C10.4.21', lvl: 2,
-    text: 'Neither the client nor the model can see the elicitation page or the user’s input',
+    text: 'Neither the client nor the model can see the elicitation page or the user\'s input',
     plain: 'URL-mode elicitation opens in the system browser (out-of-band). What the user types there goes straight to the server; the MCP client and the model never see the page content or the input — only a completion notice.',
     risk: { actor: 'Malicious client plugin or injected model', vector: 'Reads the elicitation page inside an embedded webview', impact: 'Secrets entered there leak into the model context', story: 'A client opened elicitation pages in an embedded webview and fed page text to the model “for context” — including the user’s typed card number.' },
     steps: ['Complete a URL elicitation with a canary input.', 'Search client logs, transcript and model context for the canary.'],
