@@ -1,4 +1,6 @@
-// Interview cards: one themed day = 10 likely interview questions with a model answer.
+// Interview cards: one themed day = a set of likely interview questions with model answers.
+import type { Fig } from '@/components/interview-figs';
+
 export type Card = {
   /** The interview question. */
   q: string;
@@ -10,5 +12,7 @@ export type Card = {
   f?: string;
 };
 export type IDay = { title: string; emoji: string; cards: Card[] };
+/** A January day: theme, 50 cards and its diagrams. */
+export type JDay = IDay & { figs: Fig[] };
 
 export const c = (q: string, a: string, p: string[], f?: string): Card => ({ q, a, p, f });
