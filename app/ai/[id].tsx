@@ -10,7 +10,7 @@ import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CheckIcon, CopyIcon } from 'lucide-react-native';
 import * as React from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 const VERDICTS: Verdict[] = ['pass', 'fail', 'na'];
 
@@ -151,6 +151,74 @@ export default function AiCheck() {
           Replace values in &lt;angle brackets&gt;. Run only against systems you are authorised to test.
         </Text>
       </View>
+
+      {/* Hands-on lab */}
+      {r.script && (
+        <>
+          <SectionTitle>🧪 Example script</SectionTitle>
+          <Pressable
+            onPress={() => copy(r.script!.code)}
+            className="gap-2 rounded-2xl border border-border bg-card p-3.5 active:opacity-80">
+            <View className="flex-row items-center justify-between gap-2">
+              <Text className="flex-1 text-sm font-semibold">{r.script.title}</Text>
+              <Badge label={r.script.lang} color="#6366F1" />
+              <View className="flex-row items-center gap-1">
+                {copied === r.script.code ? <CheckIcon color="#10B981" size={14} /> : <CopyIcon color="#64748B" size={14} />}
+                <Text className="text-xs text-muted-foreground">{copied === r.script.code ? 'Copied' : 'Copy'}</Text>
+              </View>
+            </View>
+            <ScrollView horizontal className="rounded-xl bg-background" contentContainerStyle={{ padding: 12 }}>
+              <Text className="font-mono text-[11.5px] leading-[17px] text-primary">{r.script.code}</Text>
+            </ScrollView>
+          </Pressable>
+        </>
+      )}
+
+      {r.burp && (
+        <>
+          <SectionTitle>🕷️ How to test in Burp Suite</SectionTitle>
+          {typeof r.burp === 'string' ? (
+            <View className="flex-row gap-3 rounded-2xl border border-border bg-card p-3.5">
+              <Text className="text-lg">ℹ️</Text>
+              <Text className="flex-1 text-[14px] leading-5">{r.burp}</Text>
+            </View>
+          ) : (
+            <Panel>
+              {r.burp.map((s, n) => (
+                <View key={n} className="flex-row gap-3 py-0.5">
+                  <View className="size-6 items-center justify-center rounded-full" style={{ backgroundColor: '#F97316' }}>
+                    <Text className="text-[11px] font-bold text-white">{n + 1}</Text>
+                  </View>
+                  <Text className="flex-1 pt-0.5 text-[14px] leading-5">{s}</Text>
+                </View>
+              ))}
+            </Panel>
+          )}
+        </>
+      )}
+
+      {r.demo && (
+        <>
+          <SectionTitle>🖥️ Example results</SectionTitle>
+          <View className="gap-2.5">
+            {(
+              [
+                ['✅ Secure — pass', r.demo.pass, '#10B981'],
+                ['🚨 Vulnerable', r.demo.vuln, '#EF4444'],
+              ] as const
+            ).map(([label, out, c]) => (
+              <View key={label} className="gap-2 rounded-2xl border p-3" style={{ borderColor: c + '66', backgroundColor: c + '14' }}>
+                <Text className="text-[11px] font-bold uppercase tracking-widest" style={{ color: c }}>
+                  {label}
+                </Text>
+                <ScrollView horizontal className="rounded-xl bg-background" contentContainerStyle={{ padding: 10 }}>
+                  <Text className="font-mono text-[11.5px] leading-[17px]">{out}</Text>
+                </ScrollView>
+              </View>
+            ))}
+          </View>
+        </>
+      )}
 
       {/* Questions */}
       <SectionTitle>❓ Questions for the system owner</SectionTitle>
