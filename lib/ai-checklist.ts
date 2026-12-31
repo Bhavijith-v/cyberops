@@ -1,4 +1,6 @@
 /** AI security verification checklist (AI Pentest tab). Add new chapters to CHAPTERS. */
+import { C3C4 } from './ai-c3c4';
+import { LAB } from './ai-lab';
 export type Level = 1 | 2 | 3;
 export type Cmd = { label: string; cmd: string };
 export type Req = {
@@ -16,7 +18,12 @@ export type Req = {
   ask: string[];
   pass: string;
   fail: string;
+  /** Hands-on lab: a full example script, Burp Suite steps (or why Burp doesn't apply) and sample output. */
+  script?: { title: string; lang: string; code: string };
+  burp?: string[] | string;
+  demo?: { pass: string; vuln: string };
 };
+export type Lab = Pick<Req, 'script' | 'burp' | 'demo'>;
 export type Stage = string;
 /** One box in the chapter's pipeline diagram; the last one is the model. */
 export type PipeStage = { key: string; emoji: string; title: string; tag: string; attack: string };
@@ -912,6 +919,9 @@ export const CHAPTERS: Chapter[] = [
     ],
   },
 ];
+
+CHAPTERS.push(...C3C4);
+for (const c of CHAPTERS) for (const sec of c.sections) for (const r of sec.reqs) Object.assign(r, LAB[r.id] ?? {});
 
 export const ALL_REQS = CHAPTERS.flatMap((c) => c.sections.flatMap((s) => s.reqs));
 export const findReq = (id: string) => {
