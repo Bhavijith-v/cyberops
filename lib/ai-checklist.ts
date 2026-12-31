@@ -5,6 +5,8 @@ import { C5, C6 } from './ai-c5c6';
 import { C7 } from './ai-c7';
 import { C8 } from './ai-c8';
 import { C9 } from './ai-c9';
+import { C10 } from './ai-c10';
+import { C11 } from './ai-c11';
 export type Level = 1 | 2 | 3;
 export type Cmd = { label: string; cmd: string };
 export type Req = {
@@ -924,7 +926,7 @@ export const CHAPTERS: Chapter[] = [
   },
 ];
 
-CHAPTERS.push(...C3C4, C5, C6, C7, C8, C9);
+CHAPTERS.push(...C3C4, C5, C6, C7, C8, C9, C10, C11);
 for (const c of CHAPTERS) for (const sec of c.sections) for (const r of sec.reqs) Object.assign(r, LAB[r.id] ?? {});
 
 export const ALL_REQS = CHAPTERS.flatMap((c) => c.sections.flatMap((s) => s.reqs));
