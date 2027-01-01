@@ -8,6 +8,10 @@ import { C9 } from './ai-c9';
 import { C10 } from './ai-c10';
 import { C11 } from './ai-c11';
 import { C12 } from './ai-c12';
+import { X1, X2 } from './ai-x1x2';
+import { X3, X4 } from './ai-x3x4';
+import { X5, X6 } from './ai-x5x6';
+import { X7, X8 } from './ai-x7x8';
 export type Level = 1 | 2 | 3;
 export type Cmd = { label: string; cmd: string };
 export type Req = {
@@ -29,6 +33,8 @@ export type Req = {
   script?: { title: string; lang: string; code: string };
   burp?: string[] | string;
   demo?: { pass: string; vuln: string };
+  /** Optional hand-written automation guide (otherwise derived from the lab). */
+  auto?: import('./ai-auto').Auto;
 };
 export type Lab = Pick<Req, 'script' | 'burp' | 'demo'>;
 export type Stage = string;
@@ -928,6 +934,8 @@ export const CHAPTERS: Chapter[] = [
 ];
 
 CHAPTERS.push(...C3C4, C5, C6, C7, C8, C9, C10, C11, C12);
+// Extra labs (not part of the C1–C12 standard).
+CHAPTERS.push(X1, X2, X3, X4, X5, X6, X7, X8);
 for (const c of CHAPTERS) for (const sec of c.sections) for (const r of sec.reqs) Object.assign(r, LAB[r.id] ?? {});
 
 export const ALL_REQS = CHAPTERS.flatMap((c) => c.sections.flatMap((s) => s.reqs));

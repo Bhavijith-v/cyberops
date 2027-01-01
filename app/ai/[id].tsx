@@ -5,6 +5,7 @@ import { Text } from '@/components/ui/text';
 import { Textarea } from '@/components/ui/textarea';
 import { ALL_REQS, findReq, LEVEL_COLOR, LEVEL_NAME, VERDICT, type Verdict } from '@/lib/ai-checklist';
 import { useAiState } from '@/lib/ai-state';
+import { AUTO_META, autoFor } from '@/lib/ai-auto';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -173,6 +174,41 @@ export default function AiCheck() {
           </Pressable>
         </>
       )}
+
+      {(() => {
+        const a = autoFor(r);
+        const m = AUTO_META[a.level];
+        return (
+          <>
+            <SectionTitle>🤖 Automation</SectionTitle>
+            <View className="gap-2 rounded-2xl border p-3.5" style={{ borderColor: m.color + '66', backgroundColor: m.color + '14' }}>
+              <View className="flex-row flex-wrap items-center gap-2">
+                <Badge label={`${m.emoji} ${m.label}`} color={m.color} />
+                <Badge label={a.tool} color="#6366F1" />
+              </View>
+              <Text className="text-[14px] leading-5">{a.how}</Text>
+            </View>
+            {a.code?.map((c) => (
+              <Pressable
+                key={c.title}
+                onPress={() => copy(c.code)}
+                className="gap-2 rounded-2xl border border-border bg-card p-3.5 active:opacity-80">
+                <View className="flex-row items-center justify-between gap-2">
+                  <Text className="flex-1 text-sm font-semibold">{c.title}</Text>
+                  <Badge label={c.lang} color="#6366F1" />
+                  <View className="flex-row items-center gap-1">
+                    {copied === c.code ? <CheckIcon color="#10B981" size={14} /> : <CopyIcon color="#64748B" size={14} />}
+                    <Text className="text-xs text-muted-foreground">{copied === c.code ? 'Copied' : 'Copy'}</Text>
+                  </View>
+                </View>
+                <ScrollView horizontal className="rounded-xl bg-background" contentContainerStyle={{ padding: 12 }}>
+                  <Text className="font-mono text-[11.5px] leading-[17px] text-primary">{c.code}</Text>
+                </ScrollView>
+              </Pressable>
+            ))}
+          </>
+        );
+      })()}
 
       {r.burp && (
         <>

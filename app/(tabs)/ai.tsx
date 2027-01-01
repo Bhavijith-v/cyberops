@@ -23,21 +23,9 @@ export default function AiPentest() {
   const all = CHAPTERS.flatMap((c) => c.sections.flatMap((s) => s.reqs));
   const t = count(all);
 
-  return (
-    <Screen>
-      <Hero
-        eyebrow="AI security assessment"
-        title="AI Pentest"
-        subtitle="Pick a chapter. Each one has an overview, key risks, controls with test steps, and a quiz.">
-        <View className="mt-1 flex-row items-center gap-6">
-          <StatusRing {...t} />
-          <RingLegend {...t} />
-        </View>
-      </Hero>
-
-      <SectionTitle>📚 Chapters</SectionTitle>
-      <View className="flex-row flex-wrap" style={{ gap: 12 }}>
-        {CHAPTERS.map((ch) => {
+  const tiles = (list: typeof CHAPTERS) => (
+    <View className="flex-row flex-wrap" style={{ gap: 12 }}>
+        {list.map((ch) => {
           const reqs = ch.sections.flatMap((s) => s.reqs);
           const c = count(reqs);
           const done = c.total - c.open;
@@ -72,7 +60,49 @@ export default function AiPentest() {
             </Pressable>
           );
         })}
+    </View>
+  );
+  const std = CHAPTERS.filter((c) => c.id.startsWith('C'));
+  const extra = CHAPTERS.filter((c) => c.id.startsWith('X'));
+  const TOOLS = [
+    { emoji: '📝', title: 'Report builder', sub: `${t.fail} findings → PDF / Markdown`, to: '/ai/report' as const, color: '#6366F1' },
+    { emoji: '🏆', title: 'Practice CTF', sub: 'Beat 8 AI defences', to: '/ai/ctf' as const, color: '#F59E0B' },
+  ];
+
+  return (
+    <Screen>
+      <Hero
+        eyebrow="AI security assessment"
+        title="AI Pentest"
+        subtitle="Pick a chapter. Each one has an overview, key risks, controls with test steps, and a quiz.">
+        <View className="mt-1 flex-row items-center gap-6">
+          <StatusRing {...t} />
+          <RingLegend {...t} />
+        </View>
+      </Hero>
+
+      <View className="flex-row" style={{ gap: 12 }}>
+        {TOOLS.map((x) => (
+          <Pressable
+            key={x.to}
+            onPress={() => router.push(x.to)}
+            className="flex-1 gap-1 rounded-2xl border p-3.5 active:opacity-70"
+            style={{ borderColor: x.color + '66', backgroundColor: x.color + '14' }}>
+            <Text className="text-2xl">{x.emoji}</Text>
+            <Text className="text-[14.5px] font-bold">{x.title}</Text>
+            <Text className="text-[11.5px] text-muted-foreground">{x.sub}</Text>
+          </Pressable>
+        ))}
       </View>
+
+      <SectionTitle>📘 Standard · C1–C12</SectionTitle>
+      {tiles(std)}
+
+      <SectionTitle>🧪 Extra labs · X1–X8</SectionTitle>
+      <Text className="-mt-2 px-1 text-xs leading-4 text-muted-foreground">
+        Extra attack labs beyond the standard: agents, supply chain, model theft, privacy, multimodal, cost, jailbreaks and tools.
+      </Text>
+      {tiles(extra)}
 
       <Text className="px-2 text-center text-xs leading-4 text-muted-foreground">
         Test only systems you are authorised to assess.
