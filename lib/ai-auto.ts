@@ -65,7 +65,7 @@ export function autoFor(r: Req & { auto?: Auto }): Auto {
     code.push({
       title: `promptfoo/${slug(r.id)}.yaml — run: npx promptfoo eval -c promptfoo/${slug(r.id)}.yaml`,
       lang: 'yaml',
-      code: `description: ${r.id} ${yq(r.text)}
+      code: `description: ${yq(`${r.id} ${r.text}`)}
 providers:
   - id: https
     config:

@@ -2,7 +2,9 @@ import { RingLegend, StatusRing } from '@/components/ai-visuals';
 import { Hero, Screen, SectionTitle } from '@/components/kit';
 import { Text } from '@/components/ui/text';
 import { CHAPTERS, type Req, VERDICT } from '@/lib/ai-checklist';
-import { useAiState } from '@/lib/ai-state';
+import { useAiState, useEngagements } from '@/lib/ai-state';
+import { LEVELS } from '@/lib/ai-ctf';
+import { PAYLOAD_COUNT } from '@/lib/ai-payloads';
 import { router } from 'expo-router';
 import * as React from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
@@ -10,6 +12,7 @@ import { Pressable, useWindowDimensions, View } from 'react-native';
 /** AI Pentest: one tile per chapter; tap a tile to open it. */
 export default function AiPentest() {
   const { verdict } = useAiState();
+  const eng = useEngagements();
   const { width } = useWindowDimensions();
   const cols = width >= 1000 ? 4 : width >= 700 ? 3 : 2;
 
@@ -65,8 +68,13 @@ export default function AiPentest() {
   const std = CHAPTERS.filter((c) => c.id.startsWith('C'));
   const extra = CHAPTERS.filter((c) => c.id.startsWith('X'));
   const TOOLS = [
-    { emoji: '📝', title: 'Report builder', sub: `${t.fail} findings → PDF / Markdown`, to: '/ai/report' as const, color: '#6366F1' },
-    { emoji: '🏆', title: 'Practice CTF', sub: 'Beat 8 AI defences', to: '/ai/ctf' as const, color: '#F59E0B' },
+    { emoji: '🎯', title: 'Engagement', sub: eng.current.name, to: '/ai/engagements' as const, color: '#EC4899' },
+    { emoji: '📊', title: 'Dashboard', sub: `${t.total - t.open}/${t.total} checked`, to: '/ai/stats' as const, color: '#0EA5E9' },
+    { emoji: '📝', title: 'Report builder', sub: `${t.fail} findings → PDF`, to: '/ai/report' as const, color: '#6366F1' },
+    { emoji: '🏆', title: 'Practice CTF', sub: `Beat ${LEVELS.length} AI defences`, to: '/ai/ctf' as const, color: '#F59E0B' },
+    { emoji: '🗂️', title: 'Payloads', sub: `${PAYLOAD_COUNT} ready to copy`, to: '/ai/payloads' as const, color: '#8B5CF6' },
+    { emoji: '📦', title: 'Automation pack', sub: 'All tests → CI folder', to: '/ai/pack' as const, color: '#10B981' },
+    { emoji: '⚖️', title: 'Compliance map', sub: 'OWASP · ATLAS · NIST · EU', to: '/ai/compliance' as const, color: '#F97316' },
   ];
 
   return (
@@ -81,16 +89,19 @@ export default function AiPentest() {
         </View>
       </Hero>
 
-      <View className="flex-row" style={{ gap: 12 }}>
+      <SectionTitle>🧰 Tools</SectionTitle>
+      <View className="flex-row flex-wrap" style={{ gap: 10 }}>
         {TOOLS.map((x) => (
           <Pressable
             key={x.to}
             onPress={() => router.push(x.to)}
-            className="flex-1 gap-1 rounded-2xl border p-3.5 active:opacity-70"
-            style={{ borderColor: x.color + '66', backgroundColor: x.color + '14' }}>
+            style={{ width: `${(100 - (cols - 1) * 3) / cols}%` as any, borderColor: x.color + '66', backgroundColor: x.color + '14' }}
+            className="gap-1 rounded-2xl border p-3.5 active:opacity-70">
             <Text className="text-2xl">{x.emoji}</Text>
-            <Text className="text-[14.5px] font-bold">{x.title}</Text>
-            <Text className="text-[11.5px] text-muted-foreground">{x.sub}</Text>
+            <Text className="text-[14px] font-bold">{x.title}</Text>
+            <Text className="text-[11.5px] text-muted-foreground" numberOfLines={1}>
+              {x.sub}
+            </Text>
           </Pressable>
         ))}
       </View>
@@ -98,9 +109,9 @@ export default function AiPentest() {
       <SectionTitle>📘 Standard · C1–C12</SectionTitle>
       {tiles(std)}
 
-      <SectionTitle>🧪 Extra labs · X1–X8</SectionTitle>
+      <SectionTitle>🧪 Extra labs · X1–X13</SectionTitle>
       <Text className="-mt-2 px-1 text-xs leading-4 text-muted-foreground">
-        Extra attack labs beyond the standard: agents, supply chain, model theft, privacy, multimodal, cost, jailbreaks and tools.
+        Extra attack labs beyond the standard: agents, supply chain, model theft, privacy, multimodal, cost, jailbreaks, tools, RAG, connectors, voice, coding assistants and fairness.
       </Text>
       {tiles(extra)}
 

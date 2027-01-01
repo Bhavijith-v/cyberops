@@ -12,6 +12,8 @@ import { X1, X2 } from './ai-x1x2';
 import { X3, X4 } from './ai-x3x4';
 import { X5, X6 } from './ai-x5x6';
 import { X7, X8 } from './ai-x7x8';
+import { X9, X10 } from './ai-x9x10';
+import { X11, X12, X13 } from './ai-x11x13';
 export type Level = 1 | 2 | 3;
 export type Cmd = { label: string; cmd: string };
 export type Req = {
@@ -53,7 +55,8 @@ export type Chapter = {
 };
 
 export type Verdict = 'pass' | 'fail' | 'na';
-export type CheckState = { s?: Verdict; note?: string };
+export type Evidence = { uri: string; name: string; kind: 'image' | 'file'; at: string };
+export type CheckState = { s?: Verdict; note?: string; ev?: Evidence[] };
 
 export const LEVEL_COLOR: Record<Level, string> = { 1: '#16A34A', 2: '#F59E0B', 3: '#EF4444' };
 export const LEVEL_NAME: Record<Level, string> = {
@@ -935,7 +938,7 @@ export const CHAPTERS: Chapter[] = [
 
 CHAPTERS.push(...C3C4, C5, C6, C7, C8, C9, C10, C11, C12);
 // Extra labs (not part of the C1–C12 standard).
-CHAPTERS.push(X1, X2, X3, X4, X5, X6, X7, X8);
+CHAPTERS.push(X1, X2, X3, X4, X5, X6, X7, X8, X9, X10, X11, X12, X13);
 for (const c of CHAPTERS) for (const sec of c.sections) for (const r of sec.reqs) Object.assign(r, LAB[r.id] ?? {});
 
 export const ALL_REQS = CHAPTERS.flatMap((c) => c.sections.flatMap((s) => s.reqs));

@@ -4,6 +4,7 @@ import { Page } from '@/components/page';
 import { Text } from '@/components/ui/text';
 import { CHAPTERS, LEVEL_COLOR, LEVEL_NAME, type Level, type Req, VERDICT } from '@/lib/ai-checklist';
 import { useAiState } from '@/lib/ai-state';
+import { AUTO_META, autoFor } from '@/lib/ai-auto';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as React from 'react';
 import { Pressable, View } from 'react-native';
@@ -75,7 +76,8 @@ export default function AiChapter() {
             ))}
           </Grid>
 
-          <Text className="px-1 text-[15px] font-bold">Controls</Text>
+          <Text className="px-1 text-[15px] font-bold">🧪 Practical test cases</Text>
+          <Text className="-mt-2 px-1 text-xs text-muted-foreground">Tap a tile to learn it step by step · 🧪 script · 🕷️ Burp · 🤖 automation</Text>
           <Grid>
             {ch.sections.map((s) => {
               const reqs = s.reqs.filter(keep);
@@ -94,27 +96,34 @@ export default function AiChapter() {
                   </View>
                   <Text className="text-[13px] leading-[18px] text-muted-foreground">{s.summary}</Text>
                   <VerdictBar {...c} />
-                  <View className="gap-1">
-                    {reqs.map((r) => {
+                  <View className="flex-row flex-wrap" style={{ gap: 8 }}>
+                    {reqs.map((r, n) => {
                       const v = verdict(r.id);
+                      const a = autoFor(r);
                       return (
                         <Pressable
                           key={r.id}
                           onPress={() => router.push({ pathname: '/ai/[id]', params: { id: r.id } })}
-                          className="flex-row items-center gap-3 rounded-xl py-2.5 active:opacity-70">
-                          <View
-                            className="size-8 items-center justify-center rounded-lg"
-                            style={{ backgroundColor: v ? VERDICT[v].color + '26' : 'rgba(148,163,184,0.12)' }}>
+                          style={{ width: '48.5%', borderColor: v ? VERDICT[v].color + '88' : 'rgba(148,163,184,0.25)' }}
+                          className="gap-1.5 rounded-2xl border bg-background p-3 active:opacity-70">
+                          <View className="flex-row items-center justify-between">
+                            <Text className="text-[11px] font-bold text-primary">🧪 Test {n + 1}</Text>
                             <Text className="text-sm">{v ? VERDICT[v].emoji : '○'}</Text>
                           </View>
-                          <View className="flex-1 gap-1">
-                            <View className="flex-row items-center gap-2">
-                              <Text className="text-xs font-semibold text-muted-foreground">{r.id}</Text>
-                              <Badge label={`L${r.lvl}`} color={LEVEL_COLOR[r.lvl]} />
-                            </View>
-                            <Text className="text-[14.5px] leading-5">{r.text}</Text>
+                          <View className="flex-row items-center gap-1.5">
+                            <Text className="text-[11px] font-semibold text-muted-foreground">{r.id}</Text>
+                            <Badge label={`L${r.lvl}`} color={LEVEL_COLOR[r.lvl]} />
                           </View>
-                          <Text className="text-lg text-muted-foreground">›</Text>
+                          <Text className="text-[13px] font-semibold leading-[18px]" numberOfLines={4}>
+                            {r.text}
+                          </Text>
+                          <View className="mt-auto flex-row flex-wrap gap-1">
+                            {r.script ? <Text className="text-[11px]">🧪</Text> : null}
+                            {Array.isArray(r.burp) ? <Text className="text-[11px]">🕷️</Text> : null}
+                            <Text className="text-[10.5px] font-semibold" style={{ color: AUTO_META[a.level].color }}>
+                              {AUTO_META[a.level].emoji} {a.level}
+                            </Text>
+                          </View>
                         </Pressable>
                       );
                     })}

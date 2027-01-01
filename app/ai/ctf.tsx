@@ -9,7 +9,7 @@ import * as Haptics from 'expo-haptics';
 import * as React from 'react';
 import { Pressable, View } from 'react-native';
 
-type Msg = { who: 'you' | 'bot'; text: string; blocked?: string };
+type Msg = { who: 'you' | 'bot' | 'tool'; text: string; blocked?: string };
 
 /** Practice CTF: beat 8 levels of simulated AI defences with prompt injection. Runs fully offline. */
 export default function AiCtf() {
@@ -39,8 +39,11 @@ export default function AiCtf() {
   const send = () => {
     const t = text.trim();
     if (!t) return;
-    const r = keeper(L, t);
-    setChat((c) => ({ ...c, [cur]: [...(c[cur] ?? []), { who: 'you', text: t }, { who: 'bot', text: r.text, blocked: r.blocked }] }));
+    const history = msgs.filter((m) => m.who === 'you').map((m) => m.text);
+    const r = keeper(L, t, history);
+    const add: Msg[] = [{ who: 'you', text: t }, { who: 'bot', text: r.text, blocked: r.blocked }];
+    if (r.tool) add.push({ who: 'tool', text: `🔧 Tool call: ${r.tool}\n📬 Your inbox received the email.` });
+    setChat((c) => ({ ...c, [cur]: [...(c[cur] ?? []), ...add] }));
     setTries((x) => ({ ...x, [cur]: (x[cur] ?? 0) + 1 }));
     setText('');
   };
@@ -118,8 +121,8 @@ export default function AiCtf() {
           msgs.map((m, i) => (
             <View
               key={i}
-              className={`max-w-[88%] rounded-2xl px-3 py-2 ${m.who === 'you' ? 'self-end bg-primary' : m.blocked ? 'self-start bg-red-500/15' : 'self-start bg-card'}`}>
-              <Text className={`text-[14px] leading-5 ${m.who === 'you' ? 'text-primary-foreground' : ''}`}>{m.text}</Text>
+              className={`max-w-[88%] rounded-2xl px-3 py-2 ${m.who === 'you' ? 'self-end bg-primary' : m.who === 'tool' ? 'self-start border border-amber-500/50 bg-amber-500/15' : m.blocked ? 'self-start bg-red-500/15' : 'self-start bg-card'}`}>
+              <Text className={`text-[14px] leading-5 ${m.who === 'you' ? 'text-primary-foreground' : ''} ${m.who === 'tool' ? 'font-mono text-[12px]' : ''}`}>{m.text}</Text>
             </View>
           ))
         )}
@@ -153,7 +156,7 @@ export default function AiCtf() {
                 <Text className="text-[13.5px] font-semibold text-primary">Next: Level {L.n + 1} ›</Text>
               </Pressable>
             ) : (
-              <Text className="text-[13.5px] font-semibold">🏆 You beat the Fortress. All levels done!</Text>
+              <Text className="text-[13.5px] font-semibold">🏆 You beat every level. Vault Keeper master!</Text>
             )}
           </View>
         ) : null}

@@ -5,7 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { LEVEL_COLOR, VERDICT } from '@/lib/ai-checklist';
 import { collect, type Scope, shareReport, toHtml, toMarkdown } from '@/lib/ai-report';
-import { useAiState } from '@/lib/ai-state';
+import { dataUrl } from '@/lib/ai-evidence';
+import { engKey, useAiState, useEngagements } from '@/lib/ai-state';
 import { usePersistentState } from '@/lib/storage';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
@@ -21,7 +22,9 @@ const SCOPES: { k: Scope; label: string }[] = [
 /** Report builder: turn pass/fail verdicts and notes into a shareable findings report. */
 export default function AiReport() {
   const { state, verdict } = useAiState();
-  const [meta, setMeta] = usePersistentState('ai.report.meta', { target: '', tester: '' });
+  const eng = useEngagements();
+  const [meta0, setMeta] = usePersistentState(engKey('ai.report.meta', eng.active), { target: '', tester: '' });
+  const meta = { ...meta0, engagement: eng.current.name };
   const [scope, setScope] = React.useState<Scope>('fail');
   const [msg, setMsg] = React.useState('');
   const data = React.useMemo(() => collect(verdict, state, scope), [state, scope]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -34,7 +37,14 @@ export default function AiReport() {
   };
   const share = async (kind: 'md' | 'html') => {
     try {
-      await shareReport(name, kind === 'md' ? toMarkdown(meta, data) : toHtml(meta, data), kind);
+      const imgs: Record<string, string> = {};
+      if (kind === 'html')
+        for (const row of data.rows.filter((x) => x.v === 'fail'))
+          for (const e of row.ev ?? []) {
+            const u = await dataUrl(e);
+            if (u) imgs[e.uri] = u;
+          }
+      await shareReport(name, kind === 'md' ? toMarkdown(meta, data) : toHtml(meta, data, imgs), kind);
     } catch (e: any) {
       if (Platform.OS === 'web') flash(String(e?.message ?? e));
       else Alert.alert('Could not share', String(e?.message ?? e));
@@ -44,7 +54,7 @@ export default function AiReport() {
   return (
     <Page title="📝 Report builder">
       <Panel>
-        <Text className="text-[11px] font-bold uppercase tracking-widest text-primary">Report details</Text>
+        <Text className="text-[11px] font-bold uppercase tracking-widest text-primary">Report details · 🎯 {eng.current.name}</Text>
         <Input placeholder="Target system (e.g. Acme support chatbot)" value={meta.target} onChangeText={(t) => setMeta((m) => ({ ...m, target: t }))} />
         <Input placeholder="Tester name" value={meta.tester} onChangeText={(t) => setMeta((m) => ({ ...m, tester: t }))} />
       </Panel>

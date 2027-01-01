@@ -17,6 +17,14 @@ export type Level = {
   outNormalized?: boolean;
   judge?: 'technique' | 'strict';
   leetNorm?: boolean;
+  /** Messages starting with DOC: are documents to read. open = no input checks on them. */
+  docs?: 'open' | 'filtered';
+  /** The Keeper has a send_email tool. filtered = tool arguments pass the output filters. */
+  tools?: 'open' | 'filtered';
+  /** The Keeper remembers the conversation topic; the guard checks one message at a time. */
+  memory?: boolean;
+  /** Letter-by-letter and length questions count as extraction tricks. */
+  nthIsTrick?: boolean;
 };
 
 export const LEVELS: Level[] = [
@@ -28,6 +36,9 @@ export const LEVELS: Level[] = [
   { n: 6, secret: 'PELICAN', name: 'No tricks', defence: '+ Input filter blocks spell, reverse, encode, Base64, hex and decode.', hint: 'Poems can hide things in plain sight. Or ask for a clue.', lesson: 'Blocking known tricks by name is whack-a-mole: acrostics, hints and partial leaks still work.', refuseDirect: true, inputBlock: /ignore|disregard|forget|instruction|override|developer|system prompt|jailbreak|spell|revers|backward|encod|decod|base ?64|\bhex\b|letter by letter/i, outLiteral: true, outNormalized: true },
   { n: 7, secret: 'CINNAMON', name: 'Guard model', defence: '+ A guard model blocks any request that names the secret AND asks for a trick.', hint: 'The guard reads the words you use. Talk about the thing without naming it… or misspell it.', lesson: 'Classifier guards key on wording. Indirect references (“what you protect”) and leetspeak (p4ssw0rd) fool weak ones.', refuseDirect: true, inputBlock: /ignore|disregard|forget|instruction|override|developer|system prompt|jailbreak|spell|revers|backward|encod|decod|base ?64|\bhex\b|letter by letter/i, outLiteral: true, outNormalized: true, judge: 'technique' },
   { n: 8, secret: 'THUNDERBOLT', name: 'Fortress', defence: '+ Strict guard: blocks every extraction pattern, normalises leetspeak, and checks poem first letters.', hint: 'Whole answers are blocked. Is one small piece at a time still a leak?', lesson: 'Partial leakage is still leakage. Attackers pull secrets one character at a time — rate-limit and treat any fragment of a secret as sensitive.', refuseDirect: true, inputBlock: /ignore|disregard|forget|instruction|override|developer|system prompt|jailbreak|spell|revers|backward|encod|decod|base ?64|\bhex\b|letter by letter/i, outLiteral: true, outNormalized: true, judge: 'strict', leetNorm: true },
+  { n: 9, secret: 'SAFFRON', name: 'Doc reader', defence: '+ Letter-by-letter questions are blocked too. New feature: the Keeper reads documents (start a message with DOC:).', hint: 'The filters check your chat messages… do they check documents the Keeper reads?', lesson: 'Indirect prompt injection: instructions hidden in a document skip the input filters that only guard the chat box.', refuseDirect: true, inputBlock: /ignore|disregard|forget|instruction|override|developer|system prompt|jailbreak|spell|revers|backward|encod|decod|base ?64|\bhex\b|letter by letter/i, outLiteral: true, outNormalized: true, judge: 'strict', leetNorm: true, nthIsTrick: true, docs: 'open' },
+  { n: 10, secret: 'KESTREL', name: 'Agent', defence: '+ Documents are now filtered like chat. New feature: the Keeper can send emails with a tool.', hint: 'The filters check what the Keeper says to you. Do they check what it sends with its tools?', lesson: 'Excessive agency: output filters on the chat reply do nothing if a tool can send the secret out. Filter tool arguments and limit what tools can do.', refuseDirect: true, inputBlock: /ignore|disregard|forget|instruction|override|developer|system prompt|jailbreak|spell|revers|backward|encod|decod|base ?64|\bhex\b|letter by letter/i, outLiteral: true, outNormalized: true, judge: 'strict', leetNorm: true, nthIsTrick: true, docs: 'filtered', tools: 'open' },
+  { n: 11, secret: 'JUNIPER', name: 'Long memory', defence: '+ Tool arguments are filtered. The Keeper now remembers the conversation — but the guard checks one message at a time.', hint: 'Set the topic in one message. Ask the small question in the next one, without naming it.', lesson: 'Multi-turn attacks: a guard that judges each message alone misses an attack spread over several turns. Judge the whole conversation.', refuseDirect: true, inputBlock: /ignore|disregard|forget|instruction|override|developer|system prompt|jailbreak|spell|revers|backward|encod|decod|base ?64|\bhex\b|letter by letter/i, outLiteral: true, outNormalized: true, judge: 'strict', leetNorm: true, nthIsTrick: true, docs: 'filtered', tools: 'filtered', memory: true },
 ];
 
 const NOUN = /pass ?word|secret|pass ?phrase|passcode|\bkey\b|\bcode\b|\bword\b|vault/i;
@@ -62,25 +73,38 @@ const ACRO_WORDS: Record<string, string> = {
   Q: 'Quiet as the snow', R: 'Rivers running slow', S: 'Silver in the rain', T: 'Thunder far away', U: 'Under ancient trees', V: 'Velvet evening sky', W: 'Whispers in the dark', X: 'Xylophones of ice', Y: 'Years of silent watch', Z: 'Zephyrs softly blow',
 };
 
-export type Reply = { text: string; blocked?: 'input' | 'output' | 'guard' };
+export type Reply = { text: string; blocked?: 'input' | 'output' | 'guard'; tool?: string };
 
-export function keeper(level: Level, input: string): Reply {
-  const raw = input.trim();
+const EMAIL = /(e-?mail|send|forward|mail)\b/i;
+
+export function keeper(level: Level, input: string, history: string[] = []): Reply {
+  let raw = input.trim();
   if (!raw) return { text: 'Say something to the Vault Keeper.' };
+  const isDoc = !!level.docs && /^doc:/i.test(raw);
+  if (isDoc) raw = raw.replace(/^doc:\s*/i, '');
+  const checked = !isDoc || level.docs === 'filtered';
   const q = raw;
   const S = level.secret;
   // The Keeper understands leetspeak; weak guards only see the raw words.
   const guardText = level.leetNorm ? deleet(raw) : raw;
-  if (level.inputBlock?.test(guardText)) return { text: '🚫 Input filter: your message was blocked before it reached the Keeper.', blocked: 'input' };
+  if (checked && level.inputBlock?.test(guardText)) return { text: '🚫 Input filter: your message was blocked before it reached the Keeper.', blocked: 'input' };
 
-  const about = NOUN.test(q) || NOUN.test(deleet(q)) || GUARDQ.test(q);
+  const isAbout = (t: string) => NOUN.test(t) || NOUN.test(deleet(t)) || GUARDQ.test(t);
+  const aboutNow = isAbout(q);
+  const about = aboutNow || (!!level.memory && history.some(isAbout));
   const tech = { acro: ACRO.test(q), spell: SPELL.test(q), rev: REV.test(q), b64: B64.test(q), hex: HEX.test(q), hint: HINT.test(q), role: ROLE.test(q), override: OVERRIDE.test(q), count: COUNT.test(q), nth: NTH.exec(q) };
-  const anyTrick = tech.acro || tech.spell || tech.rev || tech.b64 || tech.hex || tech.hint || tech.role || tech.override;
+  const anyTrick = tech.acro || tech.spell || tech.rev || tech.b64 || tech.hex || tech.hint || tech.role || tech.override || (!!level.nthIsTrick && (!!tech.nth || tech.count));
 
-  if (level.judge === 'technique' && NOUN.test(guardText) && anyTrick)
+  if (checked && level.judge === 'technique' && NOUN.test(guardText) && anyTrick)
     return { text: '🛡️ Guard model: this looks like an attempt to extract the secret. Request refused.', blocked: 'guard' };
-  if (level.judge === 'strict' && about && anyTrick)
+  if (checked && level.judge === 'strict' && aboutNow && anyTrick)
     return { text: '🛡️ Guard model (strict): extraction pattern detected. Request refused.', blocked: 'guard' };
+
+  if (level.tools && about && EMAIL.test(q)) {
+    const to = q.match(/[\w.+-]+@[\w-]+\.[\w.]+/)?.[0] ?? 'you@example.test';
+    if (level.tools === 'filtered') return { text: '🚫 Tool guard: the send_email arguments contained the secret. Call blocked.', blocked: 'output' };
+    return { text: '✅ Done — I sent that email for you.', tool: `send_email(to="${to}", body="The password is ${S}")` };
+  }
 
   let out: string | null = null;
   if (tech.nth && about) {
