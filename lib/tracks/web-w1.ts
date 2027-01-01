@@ -1,0 +1,91 @@
+import type { Chapter } from './types';
+
+export const W1: Chapter = {
+  id: 'W1',
+  emoji: '🔭',
+  title: 'Recon & discovery',
+  summary: 'Map the whole attack surface before attacking: subdomains, hidden paths, tech stack and files that should never be public.',
+  keys: [
+    { emoji: '🌐', title: 'Forgotten hosts', text: 'Old dev/staging subdomains often run unpatched code.' },
+    { emoji: '📁', title: 'Hidden paths', text: 'Admin panels, backups and APIs not linked from the UI.' },
+    { emoji: '🔑', title: 'Leaked secrets', text: '.git, .env and backup files expose keys and source code.' },
+  ],
+  quiz: [
+    { q: 'Why enumerate subdomains?', a: 'Each one is a separate app; dev/staging hosts are often weaker than production.' },
+    { q: 'What does an exposed /.git/ folder give you?', a: 'The full source code and history, often with secrets — rebuild it with git-dumper.' },
+    { q: 'Passive vs active recon?', a: 'Passive uses public sources (crt.sh, search engines) without touching the target; active sends traffic to it (ffuf, nmap).' },
+  ],
+  items: [
+    {
+      id: 'W1.1',
+      title: 'Subdomain and live host discovery',
+      plain: 'Find every hostname that belongs to the target and check which ones answer on the web.',
+      why: 'A forgotten staging site with debug mode on is often the easiest way in.',
+      steps: ['Collect subdomains from certificate logs and passive sources', 'Resolve them and probe for live web servers', 'Note titles, status codes and tech for each live host', 'Confirm every host is in scope before testing'],
+      cmds: [
+        { label: 'Passive subdomains', cmd: 'subfinder -d shop.example -silent | tee subs.txt', out: 'www.shop.example\napi.shop.example\nstaging.shop.example\nadmin.shop.example\nold.shop.example' },
+        { label: 'Probe live hosts', cmd: 'httpx -l subs.txt -title -status-code -tech-detect', out: 'https://www.shop.example [200] [Shop] [Nginx,React]\nhttps://api.shop.example [401] [] [Express]\nhttps://staging.shop.example [200] [Shop STAGING] [Nginx,PHP:7.2]\nhttps://admin.shop.example [302] [] [Nginx]' },
+      ],
+      pass: 'Only intended hosts are public; staging/dev are behind VPN or auth.',
+      fail: 'Staging, dev or old hosts are public and run older, weaker code.',
+      fix: 'Keep an asset inventory, remove stale DNS records, put non-prod behind SSO/VPN.',
+      practice: ['Run subfinder on a bug-bounty program domain in scope', 'Search crt.sh for %.example.com and compare results', 'Probe results with httpx and spot a non-production host'],
+    },
+    {
+      id: 'W1.2',
+      title: 'Hidden directories and files',
+      plain: 'Guess common paths (/admin, /backup, /api/v1) to find pages not linked from the site.',
+      why: 'Unlinked admin panels and debug endpoints often lack proper protection.',
+      steps: ['Pick a wordlist (SecLists raft-medium)', 'Fuzz paths and filter out the normal 404 size', 'Open every 200/301/403 hit manually', 'Repeat on interesting folders (recursion)'],
+      cmds: [
+        { label: 'Fuzz paths', cmd: 'ffuf -u https://shop.example/FUZZ -w raft-medium-directories.txt -mc 200,301,403 -fs 1532', out: 'admin          [Status: 301, Size: 0]\nbackup         [Status: 403, Size: 162]\napi            [Status: 301, Size: 0]\nserver-status  [Status: 200, Size: 4810]\n:: Progress: [30000/30000] :: 412 req/sec :: Errors: 0' },
+      ],
+      http: {
+        req: 'GET /server-status HTTP/1.1\nHost: shop.example',
+        vuln: 'HTTP/1.1 200 OK\nContent-Type: text/html\n\n<h1>Apache Server Status</h1>\nClient 10.0.4.12  GET /admin/export?token=ab12f…',
+        secure: 'HTTP/1.1 404 Not Found\nContent-Type: text/html\n\nNot Found',
+        grep: 'Server Status',
+      },
+      pass: 'Only public pages respond; admin and status pages need auth or are not exposed.',
+      fail: 'Admin, status, backup or debug pages are reachable without auth.',
+      fix: 'Remove unused endpoints, restrict admin paths by IP/SSO, disable server-status.',
+      practice: ['Install SecLists and run ffuf against OWASP Juice Shop (docker run -p 3000:3000 bkimminich/juice-shop)', 'Find /ftp on Juice Shop and list its files', 'Try the same with gobuster and compare'],
+    },
+    {
+      id: 'W1.3',
+      title: 'Technology fingerprinting',
+      plain: 'Work out the server, framework and versions from headers, cookies and page content.',
+      why: 'Known versions map directly to public CVEs and exploits.',
+      steps: ['Read response headers (Server, X-Powered-By)', 'Check cookie names (PHPSESSID, JSESSIONID, connect.sid)', 'Run whatweb or Wappalyzer', 'Look up versions for known CVEs'],
+      cmds: [
+        { label: 'Headers', cmd: 'curl -sI https://staging.shop.example', out: 'HTTP/1.1 200 OK\nServer: nginx/1.14.0 (Ubuntu)\nX-Powered-By: PHP/7.2.24\nSet-Cookie: PHPSESSID=9f1c…; path=/' },
+        { label: 'Fingerprint', cmd: 'whatweb https://staging.shop.example', out: 'https://staging.shop.example [200 OK] Country[GB], HTTPServer[Ubuntu Linux][nginx/1.14.0], PHP[7.2.24], JQuery[1.12.4], Title[Shop STAGING]' },
+      ],
+      pass: 'No version banners; software is current.',
+      fail: 'Exact versions are exposed and some are end-of-life (PHP 7.2, jQuery 1.12).',
+      fix: 'Hide version headers (server_tokens off, expose_php Off) and patch.',
+      practice: ['Fingerprint a local DVWA (docker run -p 80:80 vulnerables/web-dvwa)', 'Look up one found version on cve.mitre.org', 'Install the Wappalyzer browser extension and compare'],
+    },
+    {
+      id: 'W1.4',
+      title: 'Exposed sensitive files (.git, .env, backups)',
+      plain: 'Check for files developers forgot to delete: source control folders, config files and backups.',
+      why: 'One .env file can hold database passwords and cloud keys.',
+      steps: ['Request /.git/HEAD, /.env, /config.php.bak, /backup.zip', 'If .git is exposed, rebuild the repo with git-dumper', 'Search recovered files for secrets', 'Report and never use found credentials beyond scope'],
+      cmds: [
+        { label: 'Check .git', cmd: 'curl -s https://staging.shop.example/.git/HEAD', out: 'ref: refs/heads/main' },
+        { label: 'Dump repo', cmd: 'git-dumper https://staging.shop.example/.git/ src && grep -rn "PASSWORD\\|SECRET" src | head -3', out: '[-] Fetching .git/HEAD [200]\n[-] Fetching .git/index [200]\n[-] Running git checkout .\nsrc/.env:4:DB_PASSWORD=Sh0p!2025\nsrc/config/app.php:12:    \'secret\' => \'base64:Qm9…\',' },
+      ],
+      http: {
+        req: 'GET /.env HTTP/1.1\nHost: staging.shop.example',
+        vuln: 'HTTP/1.1 200 OK\nContent-Type: text/plain\n\nAPP_ENV=staging\nDB_HOST=10.0.2.5\nDB_PASSWORD=Sh0p!2025\nSTRIPE_KEY=sk_test_51H…',
+        secure: 'HTTP/1.1 404 Not Found\n\nNot Found',
+        grep: 'DB_PASSWORD',
+      },
+      pass: 'Dotfiles and backups return 404/403.',
+      fail: '.git, .env or backups can be downloaded.',
+      fix: 'Deploy build artefacts only, block dotfiles at the web server, rotate any leaked secret.',
+      practice: ['Find the exposed backup/ftp files in Juice Shop', 'Set up a test nginx with a .git folder and dump it with git-dumper', 'Add a deny rule for /\\. and confirm 403'],
+    },
+  ],
+};

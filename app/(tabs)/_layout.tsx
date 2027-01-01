@@ -8,6 +8,9 @@ import {
   BookOpenCheckIcon,
   BotIcon,
   BriefcaseIcon,
+  GlobeIcon,
+  SmartphoneIcon,
+  ZapIcon,
   GraduationCapIcon,
   LayoutDashboardIcon,
   ServerIcon,
@@ -58,6 +61,30 @@ export default function TabsLayout() {
           title: 'AI Pentest',
           tabBarLabel: 'AI',
           tabBarIcon: ({ color }) => <BotIcon color={color} size={22} />,
+        }}
+      />
+      <Tabs.Screen
+        name="web"
+        options={{
+          title: 'Web App Pentest',
+          tabBarLabel: 'Web',
+          tabBarIcon: ({ color }) => <GlobeIcon color={color} size={22} />,
+        }}
+      />
+      <Tabs.Screen
+        name="mobile"
+        options={{
+          title: 'Mobile App Pentest',
+          tabBarLabel: 'Mobile',
+          tabBarIcon: ({ color }) => <SmartphoneIcon color={color} size={22} />,
+        }}
+      />
+      <Tabs.Screen
+        name="elec"
+        options={{
+          title: 'Basic Electronics',
+          tabBarLabel: 'Elec',
+          tabBarIcon: ({ color }) => <ZapIcon color={color} size={22} />,
         }}
       />
       <Tabs.Screen

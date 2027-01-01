@@ -1,0 +1,66 @@
+import type { Chapter } from './types';
+
+export const W11: Chapter = {
+  id: 'W11',
+  emoji: '🖱️',
+  title: 'Client-side attacks',
+  summary: 'Attacks that use the victim’s browser: CORS mistakes, CSRF and clickjacking.',
+  keys: [
+    { emoji: '🌍', title: 'CORS', text: 'Reflected Origin + credentials lets evil sites read data.' },
+    { emoji: '📨', title: 'CSRF', text: 'Evil page submits actions as the logged-in user.' },
+    { emoji: '🪟', title: 'Clickjacking', text: 'Site framed invisibly, user clicks a hidden button.' },
+  ],
+  quiz: [
+    { q: 'Dangerous CORS combo?', a: 'Access-Control-Allow-Origin reflecting any origin plus Access-Control-Allow-Credentials: true.' },
+    { q: 'Main CSRF defences?', a: 'SameSite cookies plus anti-CSRF tokens; check Origin header.' },
+    { q: 'Header that stops clickjacking?', a: "Content-Security-Policy: frame-ancestors 'none' (or X-Frame-Options: DENY)." },
+  ],
+  items: [
+    {
+      id: 'W11.1',
+      title: 'CORS misconfiguration',
+      plain: 'The API trusts any Origin and allows cookies, so any website can read your data.',
+      why: 'An attacker page silently reads the victim’s account data.',
+      steps: ['Send Origin: https://evil.example', 'Check if it is reflected in Access-Control-Allow-Origin', 'Check Allow-Credentials: true', 'Try null and sub-domain tricks'],
+      http: {
+        req: 'GET /api/me HTTP/1.1\nHost: api.shop.example\nOrigin: https://evil.example\nCookie: sid=…',
+        vuln: 'HTTP/1.1 200 OK\nAccess-Control-Allow-Origin: https://evil.example\nAccess-Control-Allow-Credentials: true\n\n{"email":"jane@shop.example"}',
+        secure: 'HTTP/1.1 200 OK\nAccess-Control-Allow-Origin: https://shop.example',
+        grep: 'evil.example',
+      },
+      pass: 'Only exact trusted origins allowed.',
+      fail: 'Any origin reflected with credentials.',
+      fix: 'Static allow-list of origins; never reflect blindly.',
+      practice: ['PortSwigger lab: CORS vulnerability with basic origin reflection', 'PortSwigger lab: trusted null origin', 'Write a tiny fetch() PoC page'],
+    },
+    {
+      id: 'W11.2',
+      title: 'Cross-site request forgery (CSRF)',
+      plain: 'A page on another site submits a form to the target while the victim is logged in.',
+      why: 'Change email, password or make purchases as the victim.',
+      steps: ['Find state-changing requests (change email)', 'Check for a CSRF token and SameSite cookie', 'Remove/alter the token and resend', 'Use Burp “Generate CSRF PoC”'],
+      http: {
+        req: 'POST /account/email HTTP/1.1\nHost: shop.example\nOrigin: https://evil.example\nCookie: sid=…\n\nemail=attacker@evil.example',
+        vuln: 'HTTP/1.1 302 Found\nLocation: /account?updated=1',
+        secure: 'HTTP/1.1 403 Forbidden\n\nCSRF token missing',
+        grep: 'updated=1',
+      },
+      pass: 'Token required and checked; SameSite=Lax/Strict.',
+      fail: 'Request succeeds from another origin without a valid token.',
+      fix: 'Anti-CSRF tokens, SameSite cookies, Origin checks.',
+      practice: ['PortSwigger lab: CSRF with no defences', 'DVWA → CSRF', 'Burp: right-click → Engagement tools → Generate CSRF PoC'],
+    },
+    {
+      id: 'W11.3',
+      title: 'Clickjacking',
+      plain: 'The site can be loaded in an invisible iframe on another page.',
+      why: 'Trick users into clicking “delete account” or “transfer”.',
+      steps: ['Check X-Frame-Options and CSP frame-ancestors', 'Build an HTML page with an iframe of the target', 'If it loads, overlay a decoy button', 'Test sensitive pages, not just the home page'],
+      cmds: [{ label: 'Check headers', cmd: 'curl -sI https://shop.example/account | grep -iE "x-frame|frame-ancestors"', out: '(no output — page can be framed)' }],
+      pass: "frame-ancestors 'none' or X-Frame-Options: DENY on all pages.",
+      fail: 'Sensitive pages load inside an iframe.',
+      fix: "CSP frame-ancestors 'none'; X-Frame-Options DENY for old browsers.",
+      practice: ['PortSwigger lab: Basic clickjacking with CSRF token protection', 'Use Burp Clickbandit', 'Make a local iframe test page'],
+    },
+  ],
+};

@@ -1,0 +1,56 @@
+import type { Chapter } from './types';
+
+export const M6: Chapter = {
+  id: 'M6',
+  emoji: '🛡️',
+  title: 'Resilience & reverse engineering',
+  summary: 'Root/jailbreak detection, anti-Frida, tamper checks and obfuscation — and how testers get past them.',
+  keys: [
+    { emoji: '🌱', title: 'Root detection', text: 'Slows attackers; never the only control.' },
+    { emoji: '🧪', title: 'Frida', text: 'Dynamic instrumentation: hook any method live.' },
+    { emoji: '🧬', title: 'Repackaging', text: 'Modify, re-sign and redistribute the app.' },
+  ],
+  quiz: [
+    { q: 'Is root detection a security control?', a: 'Defence-in-depth only; it raises effort but can always be bypassed.' },
+    { q: 'How to rebuild a modified APK?', a: 'apktool b, then zipalign and apksigner sign with your own key.' },
+    { q: 'What does obfuscation (R8) do?', a: 'Renames classes/methods and removes unused code so reverse engineering is slower.' },
+  ],
+  items: [
+    {
+      id: 'M6.1',
+      title: 'Root / jailbreak detection bypass',
+      plain: 'Check whether the app detects root and how easily that is bypassed.',
+      why: 'Shows how much protection sensitive apps really have.',
+      steps: ['Run on a rooted device — does it warn or exit?', 'Find the check in jadx (RootBeer, su paths)', 'Bypass with objection android root disable', 'Record the effort needed'],
+      cmds: [{ label: 'Bypass', cmd: 'objection -g com.example.shop explore -s "android root disable"', out: '(agent) Registering job 1. Type: root-detection-disable\n(agent) [+] com.scottyab.rootbeer.RootBeer.isRooted() → false\n# app runs normally on rooted device' }],
+      pass: 'Detection present, layered, and backed by server-side risk checks (Play Integrity / App Attest).',
+      fail: 'No detection on a high-risk app, or one-line bypass.',
+      fix: 'Play Integrity API / App Attest, several checks, server verdicts.',
+      practice: ['OWASP UnCrackable L1 & L2', 'Bypass RootBeer sample app', 'Use Magisk DenyList and compare'],
+    },
+    {
+      id: 'M6.2',
+      title: 'Anti-instrumentation (Frida detection)',
+      plain: 'See if the app notices Frida or a debugger.',
+      why: 'Makes runtime attacks much harder.',
+      steps: ['Attach Frida and see if the app crashes/exits', 'Rename frida-server and change its port', 'Look for checks of port 27042 or /proc/self/maps', 'Hook the detection method'],
+      cmds: [{ label: 'List processes', cmd: 'frida-ps -Uai | grep shop', out: ' 4412  Shop  com.example.shop' }],
+      pass: 'App detects common instrumentation and responds.',
+      fail: 'No detection (acceptable for low-risk apps).',
+      fix: 'Multiple detection methods; obfuscate them; server-side attestation.',
+      practice: ['UnCrackable L2 has anti-debug checks', 'Run frida-server renamed to a random name', 'Read MASTG “Testing Anti-Debugging Detection”'],
+    },
+    {
+      id: 'M6.3',
+      title: 'Repackaging and tamper detection',
+      plain: 'Change the app (e.g. flip a flag), re-sign it and see if it still runs.',
+      why: 'Attackers publish trojan copies of popular apps.',
+      steps: ['apktool d, edit smali or a resource', 'apktool b, zipalign, apksigner sign', 'Install and run', 'Check if the server or app detects the new signature'],
+      cmds: [{ label: 'Rebuild + sign', cmd: 'apktool b dec -o mod.apk && zipalign -f 4 mod.apk mod-al.apk && apksigner sign --ks test.jks mod-al.apk && adb install mod-al.apk', out: 'I: Building apk file...\nI: Built apk into: mod.apk\nPerforming Streamed Install\nSuccess' }],
+      pass: 'Modified app refuses to run or server rejects it (attestation).',
+      fail: 'Modified app runs and talks to the backend.',
+      fix: 'Signature checks + Play Integrity / App Attest verified on the server.',
+      practice: ['Patch a string in DIVA and rebuild', 'Flip is_admin in smali of a lab app', 'Try APK Lab (VS Code extension)'],
+    },
+  ],
+};

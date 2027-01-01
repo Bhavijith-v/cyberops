@@ -1,0 +1,61 @@
+import type { Chapter } from './types';
+
+export const M5: Chapter = {
+  id: 'M5',
+  emoji: '🔑',
+  title: 'Auth & crypto',
+  summary: 'Local login checks, biometrics, token handling and the crypto the app uses.',
+  keys: [
+    { emoji: '👆', title: 'Biometric bypass', text: 'A boolean “success” that Frida can flip.' },
+    { emoji: '🔐', title: 'Hard-coded keys', text: 'AES keys inside the APK decrypt everything.' },
+    { emoji: '🎲', title: 'Weak crypto', text: 'ECB mode, MD5, java.util.Random.' },
+  ],
+  quiz: [
+    { q: 'Why is a client-side PIN check weak?', a: 'The attacker controls the device and can patch or hook the check.' },
+    { q: 'Secure biometric design?', a: 'Use CryptoObject / Keychain access control so a key is only unlocked by the biometric.' },
+    { q: 'Why is AES/ECB bad?', a: 'Same input blocks give same output blocks — patterns leak.' },
+  ],
+  items: [
+    {
+      id: 'M5.1',
+      title: 'Local authentication bypass',
+      plain: 'Hook the PIN/biometric check with Frida and make it return true.',
+      why: 'Stolen phone → app unlocked.',
+      steps: ['Find the check method in jadx (checkPin, onAuthenticationSucceeded)', 'Hook it with Frida to return true', 'Or use objection android/ios biometrics bypass', 'See if the server still demands real auth'],
+      cmds: [{ label: 'Frida hook', cmd: 'frida -U -f com.example.shop -l bypass.js   # Java.use("com.example.shop.Lock").checkPin.implementation = () => true', out: '     ____\n    / _  |   Frida 16.x\nSpawned `com.example.shop`. Resuming main thread!\n[+] checkPin hooked → true\n# app unlocks with any PIN' }],
+      pass: 'Unlock releases a Keystore/Keychain key — hooking a boolean gets nothing.',
+      fail: 'A boolean hook unlocks the app and its data.',
+      fix: 'Bind biometrics to a crypto key (CryptoObject, kSecAccessControlBiometryCurrentSet).',
+      practice: ['OWASP UnCrackable L1: bypass root check and find the secret', 'objection: android hooking watch class_method', 'Write your first Frida hook on DIVA'],
+    },
+    {
+      id: 'M5.2',
+      title: 'Token handling and session',
+      plain: 'Check tokens are stored safely, expire and are revoked on logout.',
+      why: 'Long-lived tokens copied from a phone work forever.',
+      steps: ['Find where the token is stored (prefs, keychain)', 'Log out and replay the token in Burp', 'Check expiry (decode JWT exp)', 'Check refresh tokens are rotated'],
+      http: {
+        req: 'GET /v1/me HTTP/1.1\nHost: api.shop.example\nAuthorization: Bearer eyJ… (copied before logout, 30 days ago)',
+        vuln: 'HTTP/1.1 200 OK\n\n{"email":"jane@shop.example"}',
+        secure: 'HTTP/1.1 401 Unauthorized\n\n{"error":"token revoked"}',
+        grep: 'jane@',
+      },
+      pass: 'Tokens in Keystore/Keychain, short-lived, revoked on logout.',
+      fail: 'Tokens valid after logout or for months.',
+      fix: 'Short access tokens, rotating refresh tokens, server revocation.',
+      practice: ['Replay an old token from InsecureBankv2', 'Decode a JWT from a lab app', 'Check where the Juice Shop token lives in a mobile WebView'],
+    },
+    {
+      id: 'M5.3',
+      title: 'Hard-coded keys and weak crypto',
+      plain: 'Find encryption code and check algorithms, modes and where keys come from.',
+      why: 'If the key ships in the app, the encryption protects nothing.',
+      steps: ['grep for Cipher.getInstance, SecretKeySpec, MessageDigest', 'Flag ECB, DES, MD5, SHA1 for passwords', 'Find key sources (string literals)', 'Decrypt stored data with the found key'],
+      cmds: [{ label: 'Grep crypto', cmd: 'grep -rnE "Cipher.getInstance|SecretKeySpec|MessageDigest.getInstance" out/sources | head', out: 'Crypto.java:21: Cipher.getInstance("AES/ECB/PKCS5Padding")\nCrypto.java:18: new SecretKeySpec("ThisIsMyKey12345".getBytes(), "AES")\nUtil.java:9: MessageDigest.getInstance("MD5")' }],
+      pass: 'AES-GCM with Keystore keys; no static keys.',
+      fail: 'Static key / ECB / MD5.',
+      fix: 'Keystore-generated keys, AES-GCM, SecureRandom IVs.',
+      practice: ['UnCrackable L1: decrypt the AES secret', 'DIVA: Hardcoding issues part 2', 'Decrypt with: openssl enc -d -aes-128-ecb -K <hex key>'],
+    },
+  ],
+};

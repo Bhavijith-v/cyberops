@@ -1,0 +1,61 @@
+import type { Chapter } from './types';
+
+export const M7: Chapter = {
+  id: 'M7',
+  emoji: '🕵️',
+  title: 'Privacy & code quality',
+  summary: 'Permissions, trackers, vulnerable libraries and leftover debug features.',
+  keys: [
+    { emoji: '📍', title: 'Permissions', text: 'Ask only for what the feature needs.' },
+    { emoji: '📊', title: 'Trackers', text: 'SDKs sending PII to third parties.' },
+    { emoji: '📚', title: 'Old libraries', text: 'Known CVEs in bundled SDKs.' },
+  ],
+  quiz: [
+    { q: 'MASVS category for privacy?', a: 'MASVS-PRIVACY.' },
+    { q: 'How do you find tracker SDKs?', a: 'Exodus Privacy / MobSF tracker list, or watch traffic in Burp.' },
+    { q: 'Why is a debug menu in release bad?', a: 'It often switches servers, disables checks or shows internal data.' },
+  ],
+  items: [
+    {
+      id: 'M7.1',
+      title: 'Permissions review',
+      plain: 'List every permission and match it to a real feature.',
+      why: 'Extra permissions increase harm if the app is compromised.',
+      steps: ['List permissions with aapt / manifest', 'Map each to a feature', 'Flag dangerous ones not needed (SMS, contacts, location always)', 'Check runtime prompts explain why'],
+      cmds: [{ label: 'List permissions', cmd: 'aapt dump permissions base.apk', out: 'package: com.example.shop\nuses-permission: name=\'android.permission.INTERNET\'\nuses-permission: name=\'android.permission.READ_CONTACTS\'\nuses-permission: name=\'android.permission.ACCESS_BACKGROUND_LOCATION\'\nuses-permission: name=\'android.permission.READ_SMS\'' }],
+      pass: 'Every permission has a clear feature.',
+      fail: 'Sensitive permissions with no purpose.',
+      fix: 'Remove unused permissions; request at time of use.',
+      practice: ['Check a lab app permissions in MobSF', 'Compare with Settings → Apps → Permissions', 'Look up 3 apps on exodus-privacy.eu.org'],
+    },
+    {
+      id: 'M7.2',
+      title: 'PII sent to third parties',
+      plain: 'Watch traffic to analytics and ad SDKs for personal data.',
+      why: 'Privacy law breaches (GDPR) and data leaks.',
+      steps: ['Proxy the app through Burp', 'Filter for non-company hosts', 'Search bodies for email, phone, location, device IDs', 'Check consent is asked first'],
+      http: {
+        req: 'POST /v1/events HTTP/1.1\nHost: analytics.tracker.example\n\n{"event":"login","email":"jane@shop.example","lat":53.80,"lon":-1.55,"adid":"38400000-8cf0-11bd-b23e-10b96e40000d"}',
+        vuln: 'HTTP/1.1 200 OK\n\n{"ok":true}   ← email + precise location sent before consent',
+        secure: 'HTTP/1.1 200 OK\n\n# event has only an anonymous id, sent after consent',
+        grep: 'jane@',
+      },
+      pass: 'No PII to third parties without consent; data minimised.',
+      fail: 'Email, location or IDs sent to trackers.',
+      fix: 'Consent first, strip PII, review SDK configs.',
+      practice: ['Proxy any free app you own through Burp and list third-party hosts', 'Check Exodus report for the same app', 'Read MASVS-PRIVACY'],
+    },
+    {
+      id: 'M7.3',
+      title: 'Vulnerable libraries and debug leftovers',
+      plain: 'Check bundled SDK versions for CVEs and look for debug menus or test servers.',
+      why: 'Old libraries have public exploits; debug menus skip security.',
+      steps: ['List libraries (MobSF, jadx package tree, Podfile.lock)', 'Check versions against CVE databases', 'Search strings for debug, staging, test menu', 'Try hidden gestures/flags found in code'],
+      cmds: [{ label: 'Find debug flags', cmd: 'grep -rniE "debug_menu|staging|isDebug|BuildConfig.DEBUG" out/sources | head -3', out: 'Settings.java:88: if (prefs.getBoolean("debug_menu", false)) showDebug();\nApi.java:12: String BASE = useStaging ? "https://staging-api.shop.example" : PROD;' }],
+      pass: 'Current libraries; no debug code in release.',
+      fail: 'Known-vulnerable SDKs or reachable debug features.',
+      fix: 'Dependency scanning (Dependabot, OWASP Dependency-Check); strip debug code in release.',
+      practice: ['Run dependency-check on a lab project', 'Set debug_menu=true in prefs of a lab app', 'Check an old OkHttp/Retrofit version for CVEs'],
+    },
+  ],
+};

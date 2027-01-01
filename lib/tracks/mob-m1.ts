@@ -1,0 +1,72 @@
+import type { Chapter } from './types';
+
+export const M1: Chapter = {
+  id: 'M1',
+  emoji: '🧰',
+  title: 'Setup & static analysis',
+  summary: 'Get the app file, unpack it and read its code and config before running it.',
+  keys: [
+    { emoji: '📦', title: 'Get the binary', text: 'APK from the device, IPA decrypted from a jailbroken phone.' },
+    { emoji: '🔎', title: 'Decompile', text: 'jadx turns Android bytecode back into readable Java.' },
+    { emoji: '🗝️', title: 'Secrets', text: 'API keys and URLs hard-coded in the app.' },
+  ],
+  quiz: [
+    { q: 'What does MobSF do?', a: 'Automated static (and dynamic) analysis of APK/IPA files with a report.' },
+    { q: 'Why is android:debuggable="true" a finding?', a: 'Anyone with ADB can attach a debugger and run code as the app.' },
+    { q: 'What is the MASVS?', a: 'OWASP Mobile Application Security Verification Standard — the checklist; MASTG is the testing guide.' },
+  ],
+  items: [
+    {
+      id: 'M1.1',
+      title: 'Get the app package',
+      plain: 'Pull the APK from an Android device or decrypt an IPA from a jailbroken iPhone.',
+      why: 'Every later test needs the app file.',
+      steps: ['Find the package name', 'Pull the APK(s) with adb', 'For iOS use frida-ios-dump on a jailbroken device', 'Hash the file for your report'],
+      cmds: [
+        { label: 'Find package', cmd: 'adb shell pm list packages | grep shop', out: 'package:com.example.shop' },
+        { label: 'Pull APK', cmd: 'adb shell pm path com.example.shop && adb pull /data/app/~~Xy==/com.example.shop-1/base.apk', out: 'package:/data/app/~~Xy==/com.example.shop-1/base.apk\n/data/app/…/base.apk: 1 file pulled, 0 skipped. 31.2 MB/s (18422011 bytes in 0.563s)' },
+      ],
+      pass: 'You have the exact build under test (version + hash noted).',
+      fail: '—',
+      practice: ['Install an Android emulator (Android Studio, Google APIs image, no Play Store = rootable)', 'Install DIVA or InsecureBankv2 and pull its APK', 'Run sha256sum on the APK'],
+    },
+    {
+      id: 'M1.2',
+      title: 'Automated scan with MobSF',
+      plain: 'Drop the APK/IPA into MobSF for a quick first report.',
+      why: 'Finds easy wins fast: secrets, weak crypto, bad config.',
+      steps: ['Run MobSF in Docker', 'Upload the APK', 'Read High findings and manifest analysis', 'Verify each finding manually'],
+      cmds: [{ label: 'Run MobSF', cmd: 'docker run -it --rm -p 8000:8000 opensecurity/mobile-security-framework-mobsf', out: '[INFO] Mobile Security Framework v4.x\n[INFO] Listening at: http://0.0.0.0:8000' }],
+      pass: 'No high findings after manual check.',
+      fail: 'Confirmed high findings (hard-coded keys, cleartext, exported components).',
+      practice: ['Scan DIVA in MobSF', 'Pick 3 findings and confirm them by hand', 'Export the PDF report'],
+    },
+    {
+      id: 'M1.3',
+      title: 'Decompile and find hard-coded secrets',
+      plain: 'Read the decompiled code for keys, passwords, hidden URLs and debug flags.',
+      why: 'Leaked keys give direct access to cloud and APIs.',
+      steps: ['Decompile with jadx', 'grep for key, secret, password, token, http://', 'Check strings.xml and assets/', 'Test whether found keys are live (in scope only)'],
+      cmds: [
+        { label: 'Decompile', cmd: 'jadx -d out base.apk', out: 'INFO  - loading ...\nINFO  - processing ...\nINFO  - done' },
+        { label: 'Grep secrets', cmd: 'grep -rniE "api[_-]?key|secret|password|https?://" out/sources | head -4', out: 'out/sources/com/example/shop/Config.java:9:    public static final String API_KEY = "AIzaSyD-3x…";\nout/sources/com/example/shop/Config.java:10:    public static final String STAGING = "http://staging-api.shop.example";' },
+      ],
+      pass: 'No secrets in the app; only public IDs.',
+      fail: 'Private keys, passwords or admin URLs in code.',
+      fix: 'Keep secrets server-side; use short-lived tokens.',
+      practice: ['DIVA: Hardcoding issues part 1', 'Open an APK in jadx-gui and search “secret”', 'Try apkleaks -f base.apk'],
+    },
+    {
+      id: 'M1.4',
+      title: 'Manifest / Info.plist review',
+      plain: 'Check config: debuggable, allowBackup, exported components, cleartext, URL schemes.',
+      why: 'One flag can expose data or let other apps control this one.',
+      steps: ['Decode with apktool', 'Read AndroidManifest.xml', 'Check debuggable, allowBackup, usesCleartextTraffic, exported="true"', 'On iOS read Info.plist: ATS exceptions, URL schemes'],
+      cmds: [{ label: 'Manifest flags', cmd: 'apktool d base.apk -o dec && grep -nE "debuggable|allowBackup|exported=\\"true\\"|cleartext" dec/AndroidManifest.xml', out: '12:    <application android:allowBackup="true" android:debuggable="true" android:usesCleartextTraffic="true">\n31:        <activity android:exported="true" android:name=".AdminActivity"/>' }],
+      pass: 'debuggable=false, allowBackup=false, only needed components exported.',
+      fail: 'Debug build flags or exported sensitive components.',
+      fix: 'Release config, explicit exported=false, permissions on exported components.',
+      practice: ['Review InsecureBankv2 manifest', 'List every exported component you find', 'Check an iOS app Info.plist with plutil -p'],
+    },
+  ],
+};

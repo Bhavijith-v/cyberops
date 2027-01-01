@@ -1,0 +1,71 @@
+import type { Chapter } from './types';
+
+export const W9: Chapter = {
+  id: 'W9',
+  emoji: '🧮',
+  title: 'Business logic',
+  summary: 'The code works as written, but the rules can be abused: prices, limits, steps and timing.',
+  keys: [
+    { emoji: '💰', title: 'Price tampering', text: 'Client sends the price or a negative quantity.' },
+    { emoji: '⏱️', title: 'Race conditions', text: 'Parallel requests use a coupon many times.' },
+    { emoji: '🪜', title: 'Workflow skip', text: 'Jump straight to “order confirmed”.' },
+  ],
+  quiz: [
+    { q: 'Why can scanners not find logic bugs?', a: 'They need understanding of the business rules, not payload patterns.' },
+    { q: 'How do you test a race condition in Burp?', a: 'Group tabs in Repeater and “Send group in parallel” (single-packet attack).' },
+    { q: 'Example of negative-quantity abuse?', a: 'Adding -1 of an expensive item to reduce the basket total.' },
+  ],
+  items: [
+    {
+      id: 'W9.1',
+      title: 'Price and quantity tampering',
+      plain: 'Change price, quantity or discount values in the request.',
+      why: 'Buy goods for free or at a negative total.',
+      steps: ['Capture add-to-basket and checkout', 'Change price to 0.01 or quantity to -1', 'Check the final total and order', 'Try decimals, huge numbers, currency swap'],
+      http: {
+        req: 'POST /api/basket HTTP/1.1\nHost: shop.example\n\n{"product":12,"qty":-3,"price":0.01}',
+        vuln: 'HTTP/1.1 200 OK\n\n{"total":-267.00,"items":[…]}',
+        secure: 'HTTP/1.1 400 Bad Request\n\n{"error":"qty must be 1–10"}',
+        grep: '"total":-',
+      },
+      pass: 'Server uses its own prices and validates quantity.',
+      fail: 'Client values change the total.',
+      fix: 'Never trust client prices; validate ranges server-side.',
+      practice: ['PortSwigger lab: Excessive trust in client-side controls', 'PortSwigger lab: High-level logic vulnerability', 'Juice Shop: negative quantity basket challenge'],
+    },
+    {
+      id: 'W9.2',
+      title: 'Race conditions (limit overrun)',
+      plain: 'Send the same “use coupon” or “withdraw” request many times at exactly the same moment.',
+      why: 'Use a one-time coupon 20 times, or overdraw a balance.',
+      steps: ['Capture the single-use action', 'Duplicate it 20× in a Repeater group', 'Send group in parallel (single-packet)', 'Count how many succeeded'],
+      http: {
+        req: 'POST /api/coupon/apply HTTP/1.1\nHost: shop.example\n\n{"code":"WELCOME20"}   × 20 in parallel',
+        vuln: 'HTTP/1.1 200 OK  ×14\n\n{"discount":20}  → basket discount 280%',
+        secure: 'HTTP/1.1 200 OK ×1, 409 Conflict ×19\n\n{"error":"coupon already used"}',
+        grep: '×14',
+      },
+      pass: 'Exactly one request succeeds.',
+      fail: 'Several parallel requests succeed.',
+      fix: 'Atomic DB operations, unique constraints, row locks.',
+      practice: ['PortSwigger lab: Limit overrun race conditions', 'Use Turbo Intruder race-single-packet-attack.py', 'Repeat 3 times and record success counts'],
+    },
+    {
+      id: 'W9.3',
+      title: 'Workflow bypass',
+      plain: 'Skip steps in a multi-step process like checkout or verification.',
+      why: 'Orders without payment, accounts without verification.',
+      steps: ['Map every step and its request', 'Call the final step directly', 'Reorder or repeat steps', 'Drop the payment callback and replay success'],
+      http: {
+        req: 'POST /api/checkout/confirm HTTP/1.1\nHost: shop.example\n\n{"order":"o-7731"}   (payment step skipped)',
+        vuln: 'HTTP/1.1 200 OK\n\n{"status":"CONFIRMED","ships":"tomorrow"}',
+        secure: 'HTTP/1.1 409 Conflict\n\n{"error":"payment not completed"}',
+        grep: 'CONFIRMED',
+      },
+      pass: 'Server tracks state and refuses out-of-order steps.',
+      fail: 'Final step works without earlier ones.',
+      fix: 'Server-side state machine; verify payment with the provider.',
+      practice: ['PortSwigger lab: Insufficient workflow validation', 'PortSwigger lab: Authentication bypass via flawed state machine', 'Draw the checkout state machine for a test app'],
+    },
+  ],
+};

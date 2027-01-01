@@ -49,6 +49,7 @@ export function useTabOptions() {
       height: Platform.OS === 'web' ? 64 : undefined,
       paddingTop: 6,
     },
-    tabBarLabelStyle: { fontSize: 11, fontWeight: '600' as const },
+    tabBarLabelStyle: { fontSize: 9.5, fontWeight: '600' as const },
+    tabBarIconStyle: { marginBottom: -2 },
   };
 }
