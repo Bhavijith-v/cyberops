@@ -10,6 +10,9 @@ import { dropFile, pickFile, pickPhoto } from '@/lib/ai-evidence';
 import { burpFor } from '@/lib/ai-burp';
 import { cmdOut } from '@/lib/cmd-out';
 import { BurpView } from '@/components/burp-view';
+import { EvidenceShots } from '@/components/evidence-shots';
+import { PracticePanel } from '@/components/practice-panel';
+import { AttackScene } from '@/components/ai-art';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -19,10 +22,11 @@ import { Alert, Image, Pressable, ScrollView, View } from 'react-native';
 
 const VERDICTS: Verdict[] = ['pass', 'fail', 'na'];
 
-type PartKey = 'learn' | 'threat' | 'steps' | 'cmds' | 'script' | 'auto' | 'burp' | 'results' | 'ask' | 'notes';
+type PartKey = 'learn' | 'threat' | 'practice' | 'steps' | 'cmds' | 'script' | 'auto' | 'burp' | 'results' | 'ask' | 'notes';
 const PARTS: { k: PartKey; e: string; label: string; c: string; has: (r: any) => boolean }[] = [
   { k: 'learn', e: '📖', label: 'Learn', c: '#6366F1', has: () => true },
   { k: 'threat', e: '⚠️', label: 'Threat', c: '#EF4444', has: () => true },
+  { k: 'practice', e: '🏋️', label: 'Practical', c: '#DC2626', has: () => true },
   { k: 'steps', e: '🔍', label: 'Steps', c: '#0EA5E9', has: () => true },
   { k: 'cmds', e: '💻', label: 'Commands', c: '#14B8A6', has: (r) => r.cmds.length > 0 },
   { k: 'script', e: '🧪', label: 'Script', c: '#8B5CF6', has: (r) => !!r.script },
@@ -129,6 +133,7 @@ export default function AiCheck() {
 
       {show('learn') && (
         <>
+      <AttackScene r={r} />
       {/* Where it applies */}
       <Panel>
         <Text className="text-[11px] font-bold uppercase tracking-widest text-primary">Where this control applies</Text>
@@ -158,6 +163,8 @@ export default function AiCheck() {
 
         </>
       )}
+
+      {show('practice') && <PracticePanel r={r} />}
 
       {show('steps') && (
         <>
@@ -427,6 +434,9 @@ export default function AiCheck() {
       {show('notes') && (
         <>
       {/* Notes */}
+      <SectionTitle>📷 Sample evidence screenshots</SectionTitle>
+      <EvidenceShots r={r} />
+
       <SectionTitle>📝 Evidence & notes</SectionTitle>
       <Textarea
         placeholder="Record evidence: findings, screenshots referenced, configurations reviewed…"

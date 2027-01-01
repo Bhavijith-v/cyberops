@@ -1,21 +1,22 @@
 import { PipelineDiagram, VerdictBar } from '@/components/ai-visuals';
-import { Badge, Chip, Grid, Panel } from '@/components/kit';
+import { Badge, Grid, Panel } from '@/components/kit';
 import { Page } from '@/components/page';
 import { Text } from '@/components/ui/text';
-import { CHAPTERS, LEVEL_COLOR, LEVEL_NAME, type Level, type Req, VERDICT } from '@/lib/ai-checklist';
+import { CHAPTERS, LEVEL_COLOR, type Req, VERDICT } from '@/lib/ai-checklist';
 import { useAiState } from '@/lib/ai-state';
+import { AiFilterBar, EMPTY_FILTER, matchReq } from '@/components/ai-filter-bar';
 import { AUTO_META, autoFor } from '@/lib/ai-auto';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as React from 'react';
 import { Pressable, View } from 'react-native';
+import { ChapterArt } from '@/components/ai-art';
 
-const LEVELS: (Level | 0)[] = [0, 1, 2, 3];
 
 /** One AI Pentest chapter: overview, risks, controls and quiz. */
 export default function AiChapter() {
   const { ch: id } = useLocalSearchParams<{ ch: string }>();
   const { verdict } = useAiState();
-  const [lvl, setLvl] = React.useState<Level | 0>(0);
+  const [flt, setFlt] = React.useState({ ...EMPTY_FILTER });
   const [open, setOpen] = React.useState<Record<string, boolean>>({});
   const i = CHAPTERS.findIndex((c) => c.id === id);
   const ch = CHAPTERS[i];
@@ -29,7 +30,7 @@ export default function AiChapter() {
   const next = CHAPTERS[i + 1];
   const go = (to: string) => router.replace({ pathname: '/ai/chapter/[ch]', params: { ch: to } });
 
-  const keep = (r: Req) => !lvl || r.lvl === lvl;
+  const keep = (r: Req) => matchReq(r, flt, verdict);
   const count = (reqs: Req[]) => {
     const v = reqs.map((r) => verdict(r.id));
     const pass = v.filter((x) => x === 'pass').length;
@@ -40,18 +41,17 @@ export default function AiChapter() {
 
   return (
     <Page title={`${ch.emoji} ${ch.id} · ${ch.title}`}>
-      <View className="gap-2">
-        <View className="flex-row flex-wrap gap-2">
-          {LEVELS.map((l) => (
-            <Chip key={l} label={l ? `Level ${l}` : 'All levels'} active={lvl === l} onPress={() => setLvl(l)} />
-          ))}
-        </View>
-        <Text className="px-1 text-xs leading-4 text-muted-foreground">
-          {lvl ? LEVEL_NAME[lvl] : 'L1 baseline · L2 standard · L3 advanced. Higher levels include the lower ones.'}
-        </Text>
-      </View>
+      <AiFilterBar f={flt} set={setFlt} showScope={false} count={ch.sections.flatMap((x) => x.reqs).filter(keep).length} />
       <View className="gap-4">
-          
+          <ChapterArt ch={ch} height={130} />
+          <Pressable onPress={() => router.push({ pathname: '/ai/cheat/[ch]', params: { ch: ch.id } })} className="flex-row items-center gap-3 rounded-2xl border border-primary/40 bg-primary/10 p-3 active:opacity-70">
+            <Text className="text-2xl">📄</Text>
+            <View className="flex-1">
+              <Text className="text-[14px] font-bold">One-page cheat sheet</Text>
+              <Text className="text-xs text-muted-foreground">Attacks, payloads, commands, pass criteria · printable</Text>
+            </View>
+            <Text className="text-primary">›</Text>
+          </Pressable>
 
           <Panel>
             <Text className="text-[11px] font-bold uppercase tracking-widest text-primary">Chapter overview</Text>

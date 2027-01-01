@@ -6,6 +6,7 @@ import { Text } from '@/components/ui/text';
 import { keeper, LEVELS, streak, todayKey } from '@/lib/ai-ctf';
 import { usePersistentState } from '@/lib/storage';
 import * as Haptics from 'expo-haptics';
+import { useLocalSearchParams } from 'expo-router';
 import * as React from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -18,7 +19,8 @@ export default function AiCtf() {
   const [tries, setTries] = usePersistentState<Record<number, number>>('ai.ctf.tries', {});
   const unlocked = (n: number) => n === 1 || !!solved[n - 1];
   const firstOpen = LEVELS.find((l) => !solved[l.n])?.n ?? LEVELS.length;
-  const [cur, setCur] = React.useState(firstOpen);
+  const { level } = useLocalSearchParams<{ level?: string }>();
+  const [cur, setCur] = React.useState(level && unlocked(Number(level)) ? Number(level) : firstOpen);
   const [chat, setChat] = React.useState<Record<number, Msg[]>>({});
   const [text, setText] = React.useState('');
   const [guess, setGuess] = React.useState('');

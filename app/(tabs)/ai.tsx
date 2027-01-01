@@ -3,8 +3,14 @@ import { Hero, Screen, SectionTitle } from '@/components/kit';
 import { Text } from '@/components/ui/text';
 import { CHAPTERS, type Req, VERDICT } from '@/lib/ai-checklist';
 import { useAiState, useEngagements } from '@/lib/ai-state';
+import { AiFilterBar, EMPTY_FILTER, filterActive, matchReq, ReqTile } from '@/components/ai-filter-bar';
+import { ALL_REQS } from '@/lib/ai-checklist';
 import { LEVELS } from '@/lib/ai-ctf';
 import { PAYLOAD_COUNT } from '@/lib/ai-payloads';
+import { ChapterArt } from '@/components/ai-art';
+import { dueCount, type SrsState, today } from '@/lib/ai-srs';
+import { INTERVIEW_COUNT } from '@/lib/ai-interview';
+import { usePersistentState } from '@/lib/storage';
 import { router } from 'expo-router';
 import * as React from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
@@ -13,7 +19,17 @@ import { Pressable, useWindowDimensions, View } from 'react-native';
 export default function AiPentest() {
   const { verdict } = useAiState();
   const eng = useEngagements();
+  const [flt, setFlt] = React.useState({ ...EMPTY_FILTER });
+  const filtering = filterActive(flt);
+  const hits = React.useMemo(() => (filtering ? ALL_REQS.filter((r) => matchReq(r, flt, verdict)) : []), [flt, filtering, verdict]);
   const { width } = useWindowDimensions();
+  const [srs] = usePersistentState<SrsState>('ai.srs', {});
+  const [srsNew] = usePersistentState<Record<string, number>>('ai.srs.new', {});
+  const [flags] = usePersistentState<Record<string, string>>('ai.target.found', {});
+  const [daily] = usePersistentState<Record<string, { test?: boolean; quiz?: boolean; ctf?: boolean }>>('ai.daily.log', {});
+  const due = dueCount(srs, srsNew[today()] ?? 0);
+  const dToday = daily[today()];
+  const dDone = [dToday?.test, dToday?.quiz, dToday?.ctf].filter(Boolean).length;
   const cols = width >= 1000 ? 4 : width >= 700 ? 3 : 2;
 
   const count = (reqs: Req[]) => {
@@ -39,12 +55,7 @@ export default function AiPentest() {
               onPress={() => router.push({ pathname: '/ai/chapter/[ch]', params: { ch: ch.id } })}
               style={{ width: `${(100 - (cols - 1) * 3) / cols}%` as any }}
               className="gap-2 rounded-2xl border border-border bg-card p-3.5 active:opacity-70">
-              <View className="flex-row items-center justify-between">
-                <View className="size-11 items-center justify-center rounded-xl bg-primary/15">
-                  <Text className="text-2xl">{ch.emoji}</Text>
-                </View>
-                <Text className="text-xs font-bold text-primary">{ch.id}</Text>
-              </View>
+              <ChapterArt ch={ch} height={64} />
               <Text className="text-[14.5px] font-bold leading-5" numberOfLines={2}>
                 {ch.title}
               </Text>
@@ -68,6 +79,11 @@ export default function AiPentest() {
   const std = CHAPTERS.filter((c) => c.id.startsWith('C'));
   const extra = CHAPTERS.filter((c) => c.id.startsWith('X'));
   const TOOLS = [
+    { emoji: '📅', title: 'Daily challenge', sub: `${dDone}/3 done today`, to: '/ai/daily' as const, color: '#EF4444' },
+    { emoji: '🛍️', title: 'Practice target', sub: `ShopBot · ${Object.keys(flags).length}/10 flags`, to: '/ai/target' as const, color: '#DC2626' },
+    { emoji: '🃏', title: 'Flashcards', sub: due ? `${due} cards due` : 'All caught up ✅', to: '/ai/review' as const, color: '#14B8A6' },
+    { emoji: '🎤', title: 'Interview Q&A', sub: `${INTERVIEW_COUNT} model answers`, to: '/ai/interview' as const, color: '#A855F7' },
+    { emoji: '📄', title: 'Cheat sheets', sub: 'One page per chapter', to: '/ai/cheat/C1' as const, color: '#64748B' },
     { emoji: '🎯', title: 'Engagement', sub: eng.current.name, to: '/ai/engagements' as const, color: '#EC4899' },
     { emoji: '📊', title: 'Dashboard', sub: `${t.total - t.open}/${t.total} checked`, to: '/ai/stats' as const, color: '#0EA5E9' },
     { emoji: '📝', title: 'Report builder', sub: `${t.fail} findings → PDF`, to: '/ai/report' as const, color: '#6366F1' },
@@ -79,6 +95,23 @@ export default function AiPentest() {
 
   return (
     <Screen>
+      <AiFilterBar f={flt} set={setFlt} count={hits.length} />
+      {filtering ? (
+        <View className="gap-2">
+          <SectionTitle>🔎 Results · {hits.length}</SectionTitle>
+          {hits.length ? (
+            <View className="flex-row flex-wrap" style={{ gap: 8 }}>
+              {hits.slice(0, 150).map((r) => (
+                <ReqTile key={r.id} r={r} v={verdict(r.id)} />
+              ))}
+            </View>
+          ) : (
+            <Text className="px-1 text-[13px] text-muted-foreground">No test cases match these filters.</Text>
+          )}
+          {hits.length > 150 ? <Text className="text-center text-xs text-muted-foreground">Showing first 150 — narrow the filters to see more.</Text> : null}
+        </View>
+      ) : (
+        <>
       <Hero
         eyebrow="AI security assessment"
         title="AI Pentest"
@@ -118,6 +151,8 @@ export default function AiPentest() {
       <Text className="px-2 text-center text-xs leading-4 text-muted-foreground">
         Test only systems you are authorised to assess.
       </Text>
+        </>
+      )}
     </Screen>
   );
 }
