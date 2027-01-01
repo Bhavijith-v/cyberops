@@ -8,6 +8,7 @@ import { useAiState } from '@/lib/ai-state';
 import { AUTO_META, autoFor } from '@/lib/ai-auto';
 import { dropFile, pickFile, pickPhoto } from '@/lib/ai-evidence';
 import { burpFor } from '@/lib/ai-burp';
+import { cmdOut } from '@/lib/cmd-out';
 import { BurpView } from '@/components/burp-view';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
@@ -184,7 +185,7 @@ export default function AiCheck() {
       {/* Commands */}
       <SectionTitle>💻 Commands & tools</SectionTitle>
       <View className="gap-2.5">
-        {r.cmds.map((c) => {
+        {r.cmds.map((c, ci) => {
           const ok = copied === c.cmd;
           return (
             <Pressable
@@ -206,6 +207,14 @@ export default function AiCheck() {
                   {c.cmd}
                 </Text>
               </View>
+              {cmdOut(r.id, ci) ? (
+                <View className="gap-1">
+                  <Text className="text-[10.5px] font-bold uppercase tracking-widest text-muted-foreground">▶️ Example output</Text>
+                  <ScrollView horizontal className="rounded-xl" style={{ backgroundColor: '#0B0F14' }} contentContainerStyle={{ padding: 10 }}>
+                    <Text style={{ fontFamily: 'Menlo', fontSize: 11, lineHeight: 16, color: '#C9D1D9' }}>{cmdOut(r.id, ci)}</Text>
+                  </ScrollView>
+                </View>
+              ) : null}
             </Pressable>
           );
         })}
